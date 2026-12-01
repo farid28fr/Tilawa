@@ -54,7 +54,7 @@ const DICT: Record<string, Entry> = {
   "history.empty": { ar: "ستظهر الآيات المتعرَّف عليها هنا.", fr: "Les versets reconnus apparaîtront ici." },
   "history.clear": { ar: "مسح السجل", fr: "Effacer l’historique" },
 
-  "fab.listen": { ar: "استمع", fr: "Écouter" },
+  "fab.listen": { ar: "ابدأ التلاوة", fr: "Commencez à réciter" },
   "fab.stop": { ar: "إيقاف", fr: "Arrêter" },
 
   "nav.text": { ar: "النص", fr: "Texte" },
