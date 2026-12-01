@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F4FBF6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0E1511" media="(prefers-color-scheme: dark)" />
+  <title>تلاوة — اقرأ القرآن. شاهد الآية.</title>
+  <script>
+    // Applique langue, thème et taille de texte avant le premier rendu.
+    try {
+      var l = localStorage.getItem("tilawa:lang") === "fr" ? "fr" : "ar";
+      document.documentElement.lang = l;
+      document.documentElement.dir = l === "ar" ? "rtl" : "ltr";
+      var theme = localStorage.getItem("tilawa:theme") || "system";
+      var dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.documentElement.dataset.themeChoice = theme;
+      var size = localStorage.getItem("tilawa:quran-size");
+      document.documentElement.dataset.quranSize = size === "s" || size === "l" ? size : "m";
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <h1 data-i18n="app.name">تلاوة</h1>
+    <div class="top-actions">
+      <span id="status-chip" class="chip" data-i18n="status.ready">جاهز</span>
+      <button id="lang-toggle" class="chip lang-toggle" type="button" data-i18n-title="lang.toggle" data-i18n-aria="lang.toggle">FR</button>
+      <button id="settings-btn" class="icon-btn" type="button" data-i18n-title="settings.title" data-i18n-aria="settings.title" aria-label="الإعدادات">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.87a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.07.63-.07.94s.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.42.34.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.19.12.47.02.61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-listen" class="view">
+      <div class="progress" id="loader" hidden><div class="progress-bar"></div></div>
+
+      <article id="verse-card" class="verse-card empty">
+        <div class="card-head">
+          <h2 id="surah-name" data-i18n="verse.none">لم تُكتشف آية بعد</h2>
+          <div class="card-tools">
+            <span id="ayah-chip" class="chip tonal" hidden></span>
+            <button id="share-verse" class="icon-btn share-btn" type="button" data-i18n-aria="verse.share" aria-label="مشاركة الآية" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+            </button>
+          </div>
+        </div>
+        <p id="verse-text" class="verse-text" dir="rtl" lang="ar"></p>
+        <p id="hint" class="hint" data-i18n="hint.listen">اضغط على «استمع» ثم اقرأ آية. كل شيء يبقى على هاتفك.</p>
+      </article>
+
+      <article class="transcript-card">
+        <h3 data-i18n="transcript.title">متابعة التلاوة</h3>
+        <div id="recite-status" class="recite-status" hidden></div>
+        <div id="recite-place" class="recite-place" hidden></div>
+      </article>
+    </section>
+
+    <section id="view-mushaf" class="view active">
+      <div class="book-bar">
+        <div class="book-jump">
+          <label class="book-select">
+            <span data-i18n="book.surah">السورة</span>
+            <select id="book-surah"></select>
+          </label>
+          <label class="book-select">
+            <span data-i18n="book.ayah">الآية</span>
+            <select id="book-ayah"></select>
+          </label>
+        </div>
+        <div class="book-controls">
+          <button id="book-prev" class="icon-btn" type="button" data-i18n-aria="book.prev" aria-label="الصفحة السابقة">‹</button>
+          <span id="book-page" class="book-page"></span>
+          <button id="book-next" class="icon-btn" type="button" data-i18n-aria="book.next" aria-label="الصفحة التالية">›</button>
+          <button id="book-bookmark" class="icon-btn bookmark" type="button" data-i18n-aria="book.bookmark" aria-label="علامة الصفحة">☆</button>
+        </div>
+      </div>
+      <div id="mushaf-stage" class="mushaf-stage">
+        <p id="mushaf-note" class="mushaf-note" data-i18n="book.loading">جارٍ تحميل الكتاب…</p>
+      </div>
+    </section>
+
+    <section id="view-history" class="view">
+      <ul id="history" class="list"></ul>
+      <p id="history-empty" class="hint pad" data-i18n="history.empty">ستظهر الآيات المتعرَّف عليها هنا.</p>
+      <button id="clear-history" class="text-btn" data-i18n="history.clear" hidden>مسح السجل</button>
+    </section>
+  </main>
+
+  <div id="mic-meter" class="mic-meter" hidden><div id="mic-level"></div></div>
+
+  <button id="fab" class="fab" aria-live="polite">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path id="fab-icon" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+    <span id="fab-label" data-i18n="fab.listen">استمع</span>
+  </button>
+
+  <nav class="nav-bar">
+    <button class="nav-item active" data-view="view-mushaf">
+      <span class="pill"><svg viewBox="0 0 24 24"><path d="M21 4.5H14a2 2 0 0 0-2 2v13a2.5 2.5 0 0 1 2-1h7a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1zM10 4.5H3a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h7a2.5 2.5 0 0 1 2 1v-13a2 2 0 0 0-2-2z"/></svg></span>
+      <span data-i18n="nav.book">الكتاب</span>
+    </button>
+    <button class="nav-item" data-view="view-listen">
+      <span class="pill"><svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></span>
+      <span data-i18n="nav.text">النص</span>
+    </button>
+    <button class="nav-item" data-view="view-history">
+      <span class="pill"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg></span>
+      <span data-i18n="nav.history">السجل</span>
+    </button>
+  </nav>
+
+  <dialog id="settings" class="sheet" aria-labelledby="settings-title">
+    <div class="sheet-head">
+      <h2 id="settings-title" data-i18n="settings.title">الإعدادات</h2>
+      <button id="settings-close" class="icon-btn" type="button" data-i18n-aria="settings.close" aria-label="إغلاق">✕</button>
+    </div>
+
+    <div class="setting">
+      <h3 id="theme-label" data-i18n="settings.theme">المظهر</h3>
+      <div class="segmented" id="theme-seg" role="group" aria-labelledby="theme-label">
+        <button type="button" data-theme-choice="system" data-i18n="settings.system">النظام</button>
+        <button type="button" data-theme-choice="light" data-i18n="settings.light">فاتح</button>
+        <button type="button" data-theme-choice="dark" data-i18n="settings.dark">داكن</button>
+      </div>
+    </div>
+
+    <div class="setting">
+      <h3 id="size-label" data-i18n="settings.textSize">حجم نص القرآن</h3>
+      <div class="segmented" id="size-seg" role="group" aria-labelledby="size-label">
+        <button type="button" data-size-choice="s" data-i18n="settings.small">صغير</button>
+        <button type="button" data-size-choice="m" data-i18n="settings.medium">متوسط</button>
+        <button type="button" data-size-choice="l" data-i18n="settings.large">كبير</button>
+      </div>
+    </div>
+
+    <div class="setting">
+      <h3 data-i18n="settings.language">اللغة</h3>
+      <button id="settings-lang" class="text-btn" type="button"></button>
+    </div>
+  </dialog>
+
+  <div id="snackbar" class="snackbar" role="status"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

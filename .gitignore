@@ -1,0 +1,4 @@
+node_modules
+dist
+# Copié depuis node_modules/onnxruntime-web par scripts/copy-ort.mjs
+public/ort

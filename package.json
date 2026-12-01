@@ -1,0 +1,25 @@
+{
+  "name": "tilawa-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "fetch-assets": "sh scripts/fetch-assets.sh",
+    "postinstall": "node scripts/copy-ort.mjs",
+    "predev": "node scripts/copy-ort.mjs",
+    "dev": "vite --host",
+    "prebuild": "node scripts/copy-ort.mjs",
+    "build": "tsc && vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "@tilawa/core": "latest",
+    "onnxruntime-web": "^1.31.1"
+  },
+  "devDependencies": {
+    "@fontsource/amiri-quran": "^5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
+    "typescript": "^5.6.0",
+    "vite": "^5.4.0"
+  }
+}

@@ -1,0 +1,160 @@
+/**
+ * Interface language. Arabic is the default; French stays available through the
+ * toggle in the top bar. The mushaf/book itself is always Arabic (see `AR`).
+ */
+
+/** Le livre interactif nomme les sourates en arabe, comme dans le mushaf imprimé. */
+export const AR = true;
+
+export type Lang = "ar" | "fr";
+
+const STORAGE_KEY = "tilawa:lang";
+
+type Entry = { ar: string; fr: string };
+
+const DICT: Record<string, Entry> = {
+  "app.name": { ar: "تلاوة", fr: "Tilawa" },
+  "app.title": { ar: "تلاوة — اقرأ القرآن. شاهد الآية.", fr: "Tilawa — Récite le Coran. Vois le verset." },
+
+  "lang.toggle": { ar: "تغيير اللغة", fr: "Changer la langue" },
+
+  "status.ready": { ar: "جاهز", fr: "Prêt" },
+  "status.listening": { ar: "يستمع", fr: "À l’écoute" },
+  "status.loading": { ar: "جارٍ التحميل…", fr: "Chargement…" },
+  "status.loadingPct": { ar: "جارٍ التحميل {pct}٪", fr: "Chargement {pct} %" },
+
+  "hint.listen": {
+    ar: "اضغط على «استمع» ثم اقرأ آية. كل شيء يبقى على هاتفك.",
+    fr: "Appuie sur Écouter, puis récite un verset. Tout reste sur ton téléphone.",
+  },
+  "verse.none": { ar: "لم تُكتشف آية بعد", fr: "Aucun verset détecté" },
+  "verse.chip": { ar: "الآية {n}", fr: "Verset {n}" },
+  "verse.place": { ar: "{surah} · الآية {n}", fr: "{surah} · verset {n}" },
+  "verse.share": { ar: "مشاركة الآية", fr: "Partager le verset" },
+  "verse.shareTitle": { ar: "آية من القرآن", fr: "Verset du Coran" },
+  "toast.copied": { ar: "تم نسخ الآية", fr: "Verset copié" },
+  "toast.copyFailed": { ar: "تعذّر النسخ", fr: "Copie impossible" },
+
+  "transcript.title": { ar: "متابعة التلاوة", fr: "Suivi de la récitation" },
+
+  "book.loading": { ar: "جارٍ تحميل الكتاب…", fr: "Chargement du livre…" },
+  "book.error": {
+    ar: "الكتاب التفاعلي يحتاج إلى WebGL2، وهو غير متوفر في هذا المتصفح.",
+    fr: "Le livre interactif demande WebGL2, que ce navigateur ne fournit pas.",
+  },
+  "book.surah": { ar: "السورة", fr: "Sourate" },
+  "book.ayah": { ar: "الآية", fr: "Verset" },
+  "book.page": { ar: "صفحة {p} / {total}", fr: "Page {p} / {total}" },
+  "book.prev": { ar: "الصفحة السابقة", fr: "Page précédente" },
+  "book.next": { ar: "الصفحة التالية", fr: "Page suivante" },
+  "book.bookmark": { ar: "علامة الصفحة", fr: "Signet de page" },
+  "book.bookmarkSaved": { ar: "تم حفظ العلامة", fr: "Signet enregistré" },
+  "book.bookmarkRemoved": { ar: "تمت إزالة العلامة", fr: "Signet supprimé" },
+
+  "history.empty": { ar: "ستظهر الآيات المتعرَّف عليها هنا.", fr: "Les versets reconnus apparaîtront ici." },
+  "history.clear": { ar: "مسح السجل", fr: "Effacer l’historique" },
+
+  "fab.listen": { ar: "استمع", fr: "Écouter" },
+  "fab.stop": { ar: "إيقاف", fr: "Arrêter" },
+
+  "nav.text": { ar: "النص", fr: "Texte" },
+  "nav.book": { ar: "الكتاب", fr: "Livre" },
+  "nav.history": { ar: "السجل", fr: "Historique" },
+
+  "state.acquiring": { ar: "جارٍ تحديد موضعك…", fr: "Recherche de ta position…" },
+  "state.locked": { ar: "تم تحديد الموضع", fr: "Position trouvée" },
+  "state.ambiguous": { ar: "عدة مواضع محتملة…", fr: "Plusieurs passages possibles…" },
+  "state.lost": { ar: "فُقد الموضع، تابع التلاوة", fr: "Position perdue, continue à réciter" },
+
+  "toast.mistakes": { ar: "تم رصد {n} خطأ محتمل", fr: "{n} erreur(s) possible(s) détectée(s)" },
+
+  "err.denied": { ar: "تم رفض الميكروفون: اسمح به من إعدادات المتصفح.", fr: "Micro refusé : autorise-le dans les réglages du navigateur." },
+  "err.insecure": { ar: "الميكروفون يتطلب HTTPS أو localhost.", fr: "Le micro demande HTTPS ou localhost." },
+  "err.unavailable": { ar: "لا يوجد ميكروفون متاح.", fr: "Aucun micro disponible." },
+  "err.load": {
+    ar: "تعذّر التحميل. تحقق من اتصالك عند التشغيل الأول.",
+    fr: "Chargement impossible. Vérifie ta connexion pour le premier lancement.",
+  },
+
+  "surah.title": { ar: "سورة {name}", fr: "{name}" },
+  "surah.fallback": { ar: "سورة {n}", fr: "Sourate {n}" },
+
+  "settings.title": { ar: "الإعدادات", fr: "Réglages" },
+  "settings.close": { ar: "إغلاق", fr: "Fermer" },
+  "settings.theme": { ar: "المظهر", fr: "Thème" },
+  "settings.system": { ar: "النظام", fr: "Système" },
+  "settings.light": { ar: "فاتح", fr: "Clair" },
+  "settings.dark": { ar: "داكن", fr: "Sombre" },
+  "settings.textSize": { ar: "حجم نص القرآن", fr: "Taille du texte coranique" },
+  "settings.small": { ar: "صغير", fr: "Petit" },
+  "settings.medium": { ar: "متوسط", fr: "Moyen" },
+  "settings.large": { ar: "كبير", fr: "Grand" },
+  "settings.language": { ar: "اللغة", fr: "Langue" },
+};
+
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+/** True when a saved choice exists (otherwise Arabic is the default). */
+export function getLang(): Lang {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === "fr" ? "fr" : "ar";
+  } catch {
+    return "ar";
+  }
+}
+
+export function isRtl(): boolean {
+  return getLang() === "ar";
+}
+
+/** Remplace les `{var}` d'une entrée par leurs valeurs. */
+export function t(key: string, vars?: Record<string, string | number>): string {
+  const entry = DICT[key];
+  let s = entry ? entry[getLang()] : key;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
+  return s;
+}
+
+/** Chiffres arabes orientaux en arabe, chiffres latins en français. */
+export function num(n: number | string): string {
+  return getLang() === "ar" ? String(n).replace(/\d/g, (d) => AR_DIGITS[+d]) : String(n);
+}
+
+/** Locale adaptée à l'interface (heures, etc.). */
+export function locale(): string {
+  return getLang() === "ar" ? "ar" : "fr-FR";
+}
+
+const listeners = new Set<() => void>();
+
+export function onLangChange(fn: () => void) {
+  listeners.add(fn);
+}
+
+/** Applique la langue au document : `<html lang dir>`, titre, `[data-i18n]`, `[data-i18n-aria]`. */
+export function applyLang() {
+  const lang = getLang();
+  const root = document.documentElement;
+  root.lang = lang;
+  root.dir = lang === "ar" ? "rtl" : "ltr";
+  document.title = t("app.title");
+  for (const el of document.querySelectorAll<HTMLElement>("[data-i18n]")) {
+    el.textContent = t(el.dataset.i18n!);
+  }
+  for (const el of document.querySelectorAll<HTMLElement>("[data-i18n-aria]")) {
+    el.setAttribute("aria-label", t(el.dataset.i18nAria!));
+  }
+  for (const el of document.querySelectorAll<HTMLElement>("[data-i18n-title]")) {
+    el.setAttribute("title", t(el.dataset.i18nTitle!));
+  }
+}
+
+export function setLang(lang: Lang) {
+  try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* mode privé */ }
+  applyLang();
+  listeners.forEach((fn) => fn());
+}
+
+export function toggleLang() {
+  setLang(getLang() === "ar" ? "fr" : "ar");
+}
