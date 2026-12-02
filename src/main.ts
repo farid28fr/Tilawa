@@ -510,6 +510,25 @@ function showVerse(surah: number, ayah: number, save = true) {
 }
 
 // ---------- Récapitulatif de fin de séance ----------
+/**
+ * Le champ `expected` du moteur est une suite de phonèmes (transcription interne),
+ * pas le texte du mushaf : on relit donc les mots dans la référence locale.
+ * Pour un passage sauté, on montre le début du passage et une ellipse.
+ */
+function expectedText(m: any): string {
+  const loc = m.location;
+  if (!loc) return "";
+  const words = verseWords(loc.surah, loc.ayah);
+  if (!words.length) return "";
+  const start = Math.max(0, (loc.word ?? 1) - 1);
+  if (m.errorClass === "skipped_passage") {
+    const shown = words.slice(start, start + 8);
+    const more = start + shown.length < words.length;
+    return shown.join(" ") + (more ? " …" : "");
+  }
+  return words[start] ?? "";
+}
+
 function showRecap(list: any[]) {
   const seen = new Set<string>();
   const items = list.filter((m) => {
@@ -537,16 +556,11 @@ function showRecap(list: any[]) {
     head.append(cls, ref);
     const diff = document.createElement("div");
     diff.className = "recap-diff";
-    if (m.expected || m.observed) {
+    const expected = expectedText(m);
+    if (expected) {
       const exp = document.createElement("b");
-      exp.textContent = m.expected ?? "—";
+      exp.textContent = expected;
       diff.append(`${t("recap.expected")} : `, exp);
-      if (m.observed) {
-        const said = document.createElement("span");
-        said.className = "said";
-        said.textContent = m.observed;
-        diff.append(" · ", `${t("recap.observed")} : `, said);
-      }
     } else {
       diff.textContent = t("recap.see");
     }
