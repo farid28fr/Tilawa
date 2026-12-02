@@ -48,9 +48,18 @@ const DICT: Record<string, Entry> = {
   "book.pageShort": { ar: "{p} / {total}", fr: "{p} / {total}" },
   "book.prev": { ar: "الصفحة السابقة", fr: "Page précédente" },
   "book.next": { ar: "الصفحة التالية", fr: "Page suivante" },
-  "book.bookmark": { ar: "علامة الصفحة", fr: "Signet de page" },
-  "book.bookmarkSaved": { ar: "تم حفظ العلامة", fr: "Signet enregistré" },
-  "book.bookmarkRemoved": { ar: "تمت إزالة العلامة", fr: "Signet supprimé" },
+  "book.bookmark": { ar: "إضافة الصفحة إلى المفضلة", fr: "Ajouter la page aux favoris" },
+  "book.bookmarkRemove": { ar: "إزالة الصفحة من المفضلة", fr: "Retirer la page des favoris" },
+  "book.bookmarkSaved": { ar: "أُضيفت الصفحة إلى المفضلة", fr: "Page ajoutée aux favoris" },
+  "book.bookmarkRemoved": { ar: "أُزيلت الصفحة من المفضلة", fr: "Page retirée des favoris" },
+
+  "favorites.empty": {
+    ar: "لا توجد صفحات محفوظة بعد. اضغط على النجمة في الكتاب لحفظ صفحة.",
+    fr: "Aucune page enregistrée. Touchez l’étoile dans le livre pour enregistrer une page.",
+  },
+  "favorites.item": { ar: "صفحة {p}", fr: "Page {p}" },
+  "favorites.remove": { ar: "إزالة من المفضلة", fr: "Retirer des favoris" },
+  "favorites.clear": { ar: "مسح المفضلة", fr: "Effacer les favoris" },
 
   "history.empty": { ar: "ستظهر الآيات المتعرَّف عليها هنا.", fr: "Les versets reconnus apparaîtront ici." },
   "history.clear": { ar: "مسح السجل", fr: "Effacer l’historique" },
@@ -60,6 +69,7 @@ const DICT: Record<string, Entry> = {
 
   "nav.text": { ar: "النص", fr: "Texte" },
   "nav.book": { ar: "الكتاب", fr: "Livre" },
+  "nav.favorites": { ar: "المفضلة", fr: "Favoris" },
   "nav.history": { ar: "السجل", fr: "Historique" },
 
   "state.acquiring": { ar: "جارٍ تحديد موضعك…", fr: "Recherche de ta position…" },
@@ -86,6 +96,7 @@ const DICT: Record<string, Entry> = {
   "memorize.on": { ar: "وضع الحفظ: صفحة {p}", fr: "Mémorisation : page {p}" },
   "memorize.range": { ar: "{surah} · من الآية {from} إلى {to}", fr: "{surah} · versets {from}–{to}" },
   "memorize.off": { ar: "تم إيقاف وضع الحفظ", fr: "Mode mémorisation désactivé" },
+  "memorize.hidden": { ar: "سيُخفى النص أثناء التلاوة، ويظهر كلمةً كلمة.", fr: "Le texte sera masqué pendant la récitation, et se dévoilera mot à mot." },
 
   "err.denied": { ar: "تم رفض الميكروفون: اسمح به من إعدادات المتصفح.", fr: "Micro refusé : autorise-le dans les réglages du navigateur." },
   "err.insecure": { ar: "الميكروفون يتطلب HTTPS أو localhost.", fr: "Le micro demande HTTPS ou localhost." },

@@ -454,6 +454,8 @@ export interface Lights {
   /** Ayahs lighting up on a lock: ayah key → start time. */
   glows: Map<string, number>;
   hover: string | null;
+  /** Memorization test: words not yet said (and not marked) are hidden. */
+  veil: boolean;
 }
 
 const CURSOR_MS = 240, GLOW_MS = 2300, GLOW_STEP = 45;
@@ -511,7 +513,7 @@ export class PageArt {
     const box = (w: Word, padX = 0.12, top = 0.98, bottom = 0.6): Rect => [w.x0 - f * padX, w.y - f * top, w.x1 - w.x0 + 2 * f * padX, f * (top + bottom)];
 
     // Each word's look: its ink, and the marker under it (a finished take's ayahs, an ayah lighting up on a lock).
-    const looks = new Map<Word, { ink: string; marker: number; hover: boolean }>();
+    const looks = new Map<Word, { ink: string; marker: number; hover: boolean; hidden: boolean }>();
     for (const w of lay.words.values()) {
       let marker = l.lits.has(w.a) ? 0.15 : 0;
       const start = l.glows.get(w.a);
@@ -523,7 +525,9 @@ export class PageArt {
       }
       const mark = l.marks.has(w.k);
       const ink = mark ? HEAT : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : INK;
-      looks.set(w, { ink, marker: Math.round(marker * 400) / 400, hover: l.hover === w.k && l.hover !== l.current });
+      // Mémorisation : tout ce qui n'a pas encore été récité reste masqué (l'erreur, elle, se montre).
+      const hidden = l.veil && !w.end && !l.said.has(w.k) && !mark;
+      looks.set(w, { ink, marker: Math.round(marker * 400) / 400, hover: l.hover === w.k && l.hover !== l.current, hidden });
     }
 
     // The cursor: a cobalt pill that glides from the last word to this one along the line.
@@ -548,7 +552,7 @@ export class PageArt {
 
     // Nothing lit yet: the printed page will do.
     if (!this.canvas) {
-      if (!pill && [...looks].every(([w, k]) => k.ink === plainInk(w) && !k.marker && !k.hover)) return { moving, dirty: null };
+      if (!pill && [...looks].every(([w, k]) => k.ink === plainInk(w) && !k.marker && !k.hover && !k.hidden)) return { moving, dirty: null };
       this.warm();
     }
     const g = this.g!;
@@ -558,7 +562,7 @@ export class PageArt {
     const add = (r: Rect) => (dirty = dirty ? union(dirty, r) : r);
     const margin = (r: Rect, m: number): Rect => [r[0] - m, r[1] - m, r[2] + 2 * m, r[3] + 2 * m];
     for (const [w, look] of looks) {
-      const sig = `${look.ink}|${look.marker}|${look.hover}`;
+      const sig = `${look.ink}|${look.marker}|${look.hover}|${look.hidden}`;
       if (this.sigs.get(w.k) !== sig) { this.sigs.set(w.k, sig); add(margin(box(w, 0.2), f * 0.2)); }
     }
     const pillSig = pill ? `${pill.r.map((v) => v.toFixed(1))}|${pill.alpha.toFixed(3)}|${pill.heat}` : "";
@@ -608,6 +612,14 @@ export class PageArt {
     // The words: ink, cobalt once said, orange when worth a second look, paper on the cursor.
     g.font = `${f}px ${FONT}`;
     for (const [w, look] of touching) {
+      if (look.hidden) {
+        // Mot pas encore récité : un simple trait, sans le texte.
+        g.fillStyle = "rgba(28, 42, 210, 0.16)";
+        g.beginPath();
+        g.roundRect(w.x0, w.y + f * 0.16, Math.max(f * 0.3, w.x1 - w.x0), f * 0.09, f * 0.045);
+        g.fill();
+        continue;
+      }
       g.fillStyle = look.ink;
       g.fillText(w.text, w.x1, w.y);
       if (l.marks.has(w.k) && w.k !== l.current) {
@@ -624,7 +636,7 @@ export class PageArt {
       g.globalAlpha = pill.alpha;
       g.beginPath(); g.roundRect(...pill.r, f * 0.32); g.clip();
       g.fillStyle = PAPER;
-      for (const [w] of touching) if (w.x1 > pill.r[0] && w.x0 < pill.r[0] + pill.r[2] && Math.abs(w.y - cur!.y) < f) g.fillText(w.text, w.x1, w.y);
+      for (const [w, look] of touching) if (!look.hidden && w.x1 > pill.r[0] && w.x0 < pill.r[0] + pill.r[2] && Math.abs(w.y - cur!.y) < f) g.fillText(w.text, w.x1, w.y);
       g.restore();
     }
     g.restore();

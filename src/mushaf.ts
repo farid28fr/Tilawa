@@ -59,6 +59,8 @@ export interface Mushaf {
   onUser: (() => void) | null;
   /** A take is under way: on a wide stage the camera comes in on the page being read and follows its lines. */
   reading(on: boolean): void;
+  /** Memorization test: hide the words not yet recited (the current one included). */
+  veil(on: boolean): void;
 }
 
 const PAGES = 604;
@@ -148,7 +150,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   };
 
   // ------------------------------------------------------------------------------------------- Pages as textures
-  const lights: Lights = { said: new Set(), marks: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null };
+  const lights: Lights = { said: new Set(), marks: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null, veil: false };
   let version = 0; // bumps whenever the lights change
   type Art = { art: PageArt; tex: WebGLTexture | null; drawn: number; moving: boolean; used: number };
   const arts = new Map<string, Art>();
@@ -740,6 +742,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     onTurn: null,
     onUser: null,
     reading(on) { readingOn = on; wake(); },
+    veil(on) { lights.veil = on; bump(); },
   };
 
   edges();

@@ -65,6 +65,7 @@
         <div id="recite-status" class="recite-status" hidden></div>
         <div id="recite-range" class="recite-range" hidden></div>
         <div id="recite-progress" class="recite-progress" hidden><div id="recite-progress-fill"></div></div>
+        <p id="memorize-note" class="hint" data-i18n="memorize.hidden" hidden>سيُخفى النص أثناء التلاوة، ويظهر كلمةً كلمة.</p>
         <div id="recite-place" class="recite-place" hidden></div>
       </article>
     </section>
@@ -101,6 +102,12 @@
       <p id="history-empty" class="hint pad" data-i18n="history.empty">ستظهر الآيات المتعرَّف عليها هنا.</p>
       <button id="clear-history" class="text-btn" data-i18n="history.clear" hidden>مسح السجل</button>
     </section>
+
+    <section id="view-favorites" class="view">
+      <ul id="favorites" class="list"></ul>
+      <p id="favorites-empty" class="hint pad" data-i18n="favorites.empty">لا توجد صفحات محفوظة بعد. اضغط على النجمة في الكتاب لحفظ صفحة.</p>
+      <button id="clear-favorites" class="text-btn" data-i18n="favorites.clear" hidden>مسح المفضلة</button>
+    </section>
   </main>
 
   <div id="mic-meter" class="mic-meter" hidden><div id="mic-level"></div></div>
@@ -118,6 +125,10 @@
     <button class="nav-item" data-view="view-listen">
       <span class="pill"><svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></span>
       <span data-i18n="nav.text">النص</span>
+    </button>
+    <button class="nav-item" data-view="view-favorites">
+      <span class="pill"><svg viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></span>
+      <span data-i18n="nav.favorites">المفضلة</span>
     </button>
     <button class="nav-item" data-view="view-history">
       <span class="pill"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg></span>

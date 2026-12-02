@@ -91,6 +91,13 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 .verse-text .word { border-radius: 6px; padding: 0 2px; transition: color .2s, background-color .2s; }
 .verse-text .word.read { color: color-mix(in srgb, currentColor 50%, transparent); }
 .verse-text .word.current { background: var(--primary); color: var(--on-primary); }
+/* Mode mémorisation : les mots pas encore récités restent masqués. */
+.verse-text.veiled .word:not(.read):not(.wrong):not(.suspected) {
+  color: transparent;
+  text-decoration: underline dotted color-mix(in srgb, var(--primary) 40%, transparent);
+  text-underline-offset: 6px;
+}
+.verse-text.veiled .word.current { color: transparent; }
 /* Erreurs du détecteur : hésitation (ambre) puis confirmation (rouge, souligné). */
 .verse-text .word.suspected { background: color-mix(in srgb, var(--warning) 30%, transparent); }
 .verse-text .word.wrong {
@@ -130,6 +137,8 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 .list .main { flex: 1; min-width: 0; }
 .list .main b { display: block; font-weight: 500; font-size: 16px; }
 .list .main small { color: var(--on-surface-variant); font-size: 14px; }
+.favorite-item .avatar { font-size: 18px; }
+.favorite-remove { flex: none; width: 36px; height: 36px; color: var(--on-surface-variant); }
 .text-btn { display: block; margin: 8px auto; padding: 10px 16px; border: 0; background: none; color: var(--primary); font: inherit; font-size: 14px; font-weight: 500; border-radius: 20px; }
 
 .fab {

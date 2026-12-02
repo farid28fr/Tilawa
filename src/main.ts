@@ -21,9 +21,11 @@ const verseText = $("verse-text"), shareBtn = $("share-verse");
 const reciteStatus = $("recite-status"), recitePlace = $("recite-place");
 const reciteRange = $("recite-range"), reciteProgress = $("recite-progress"), reciteProgressFill = $("recite-progress-fill");
 const historyEl = $("history"), historyEmpty = $("history-empty"), clearBtn = $("clear-history");
+const favoritesEl = $("favorites"), favoritesEmpty = $("favorites-empty"), clearFavoritesBtn = $("clear-favorites");
 const langToggle = $("lang-toggle"), settingsBtn = $("settings-btn");
 const snackbar = $("snackbar");
 const micMeter = $("mic-meter"), micLevel = $("mic-level");
+const memorizeNote = $("memorize-note");
 
 // Barre du livre
 const bookSurah = $("book-surah") as unknown as HTMLSelectElement;
@@ -75,6 +77,7 @@ function setStatus(key: StatusKey, opts: { pct?: number; live?: boolean } = {}) 
 }
 
 // ---------- Navigation ----------
+let suppressFollow = false;
 const goTo = (view: string) =>
   (document.querySelector(`[data-view="${view}"]`) as HTMLButtonElement).click();
 document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach((btn) => {
@@ -84,7 +87,8 @@ document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach((btn) => {
     if (btn.dataset.view === "view-mushaf") {
       void ensureMushaf().then((book) => {
         if (!book) return;
-        syncBookToLastWord(book);
+        // Un saut explicite (favori, récap) ne doit pas être écrasé par la dernière position.
+        if (!suppressFollow) syncBookToLastWord(book);
         syncBookUi();
       });
     }
@@ -220,11 +224,33 @@ interface Field { names: string[]; namesAr: string[]; ayahs: number[] }
 let field: Field | null = null;
 const fieldReady = fetch("/field.json")
   .then((r) => (r.ok ? (r.json() as Promise<Field>) : null))
-  .then((j) => { field = j; if (mushroom) syncBookUi(); })
+  .then((j) => { field = j; if (mushroom) syncBookUi(); renderFavorites(); })
   .catch(() => {});
 
 const BOOK_PAGE_KEY = "tilawa:bookPage";
-const BOOKMARK_KEY = "tilawa:bookmark";
+const BOOKMARKS_KEY = "tilawa:bookmarks";
+const LEGACY_BOOKMARK_KEY = "tilawa:bookmark";
+
+/** Pages favorites, migrées depuis l'ancien signet unique s'il existe. */
+function loadBookmarks(): number[] {
+  const clean = (list: unknown): number[] =>
+    Array.isArray(list)
+      ? [...new Set(list.filter((p): p is number => Number.isInteger(p) && p >= 1 && p <= 604))].sort((a, b) => a - b)
+      : [];
+  try {
+    const raw = localStorage.getItem(BOOKMARKS_KEY);
+    if (raw) return clean(JSON.parse(raw));
+    const legacy = Number(localStorage.getItem(LEGACY_BOOKMARK_KEY) ?? 0);
+    if (legacy) return clean([legacy]);
+  } catch { /* privé */ }
+  return [];
+}
+let bookmarks = loadBookmarks();
+
+function saveBookmarks() {
+  try { localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks)); } catch { /* quota */ }
+  try { localStorage.removeItem(LEGACY_BOOKMARK_KEY); } catch { /* privé */ }
+}
 
 async function loadQuranText(): Promise<QuranText> {
   if (quranText) return quranText;
@@ -260,6 +286,7 @@ function ensureMushaf(): Promise<Mushaf | null> {
       syncBookUi();
       void restoreBookPosition(book).then(() => syncBookUi());
       syncBookToLastWord(book);
+      renderFavorites();
       return book;
     } catch (err) {
       console.warn("Livre indisponible :", err);
@@ -316,15 +343,78 @@ function syncSelects(surah: number, ayah: number) {
   bookAyah.value = String(ayah);
 }
 
-function bookmarkedPage(): number {
-  try { return Number(localStorage.getItem(BOOKMARK_KEY) ?? 0); } catch { return 0; }
+function isBookmarked(page: number): boolean {
+  return page > 0 && bookmarks.includes(page);
 }
 
 function updateBookmark(page: number) {
-  const on = page > 0 && bookmarkedPage() === page;
+  const on = page > 0 && isBookmarked(page);
   bookBookmark.setAttribute("aria-pressed", String(on));
   bookBookmark.textContent = on ? "★" : "☆";
+  bookBookmark.setAttribute("aria-label", t(on ? "book.bookmarkRemove" : "book.bookmark"));
 }
+
+/** Remplit l'onglet Favoris : pages enregistrées, cliquables. */
+function renderFavorites() {
+  favoritesEl.replaceChildren();
+  favoritesEmpty.hidden = bookmarks.length > 0;
+  clearFavoritesBtn.hidden = bookmarks.length === 0;
+  for (const page of bookmarks) {
+    const li = document.createElement("li");
+    li.className = "favorite-item";
+    li.tabIndex = 0;
+    const avatar = document.createElement("span");
+    avatar.className = "avatar";
+    avatar.textContent = "★";
+    const main = document.createElement("div");
+    main.className = "main";
+    const title = document.createElement("b");
+    title.textContent = t("favorites.item", { p: num(page) });
+    const sub = document.createElement("small");
+    if (mushroom && field) {
+      const { surah, ayah } = mushroom.verseAtPage(page);
+      sub.textContent = t("verse.place", { surah: surahLabel(surah), n: num(ayah) });
+    }
+    main.append(title, sub);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "icon-btn favorite-remove";
+    remove.textContent = "✕";
+    remove.setAttribute("aria-label", t("favorites.remove"));
+    remove.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      bookmarks = bookmarks.filter((p) => p !== page);
+      saveBookmarks();
+      if (mushroom?.currentPage() === page) updateBookmark(page);
+      renderFavorites();
+      toast(t("book.bookmarkRemoved"));
+    });
+    const open = async () => {
+      // Le clic sur l'onglet Livre relance la dernière position : on le neutralise le temps du saut.
+      suppressFollow = true;
+      goTo("view-mushaf");
+      const book = await ensureMushaf();
+      suppressFollow = false;
+      if (!book) return;
+      const { surah, ayah } = book.verseAtPage(page);
+      void book.lock(book.index(surah, ayah)).then(() => syncBookUi());
+    };
+    li.addEventListener("click", () => void open());
+    li.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); void open(); }
+    });
+    li.append(avatar, main, remove);
+    favoritesEl.appendChild(li);
+  }
+}
+
+clearFavoritesBtn.addEventListener("click", () => {
+  bookmarks = [];
+  saveBookmarks();
+  updateBookmark(mushroom?.currentPage() ?? 0);
+  renderFavorites();
+  toast(t("book.bookmarkRemoved"));
+});
 
 /** Relit l'état du livre et met la barre à jour (page, selects, signet). */
 function syncBookUi() {
@@ -367,14 +457,16 @@ bookNext.addEventListener("click", () => { mushroom?.turn(1); });
 bookBookmark.addEventListener("click", () => {
   const page = mushroom?.currentPage() ?? 0;
   if (!page) return;
-  if (bookmarkedPage() === page) {
-    try { localStorage.removeItem(BOOKMARK_KEY); } catch { /* privé */ }
+  if (isBookmarked(page)) {
+    bookmarks = bookmarks.filter((p) => p !== page);
     toast(t("book.bookmarkRemoved"));
   } else {
-    try { localStorage.setItem(BOOKMARK_KEY, String(page)); } catch { /* quota */ }
+    bookmarks = [...bookmarks, page].sort((a, b) => a - b);
     toast(t("book.bookmarkSaved"));
   }
+  saveBookmarks();
   updateBookmark(page);
+  renderFavorites();
 });
 
 // ---------- Mode mémorisation : réciter la page affichée ----------
@@ -393,6 +485,7 @@ function syncMemorizeUi() {
   bookMemorize.setAttribute("aria-pressed", String(on));
   reciteRange.hidden = !on;
   reciteProgress.hidden = !on;
+  memorizeNote.hidden = !on;
   if (!on || !memorizeRange) {
     reciteRange.textContent = "";
     setReciteProgress(0);
@@ -426,6 +519,7 @@ async function toggleMemorize() {
     memorizePage = page;
     memorizeRange = { surah: from.surah, fromAyah: from.ayah, toAyah: last };
     syncMemorizeUi();
+    toast(t("memorize.hidden"));
     void book.lock(book.index(from.surah, from.ayah));
   } finally {
     memorizeBusy = false;
@@ -568,8 +662,11 @@ function showRecap(list: any[]) {
     const go = () => {
       recapDialog.close();
       showVerse(loc.surah, loc.ayah, false);
-      void jumpTo(loc.surah, loc.ayah);
+      // Le clic sur l'onglet Livre ne doit pas ramener à la dernière position.
+      suppressFollow = true;
       goTo("view-mushaf");
+      void ensureMushaf().then(() => { suppressFollow = false; });
+      void jumpTo(loc.surah, loc.ayah);
     };
     li.addEventListener("click", go);
     li.addEventListener("keydown", (ev) => {
@@ -662,7 +759,12 @@ function setUi(on: boolean) {
   fabIcon.setAttribute("d", on ? ICON_STOP : ICON_MIC);
   setStatus(on ? "status.listening" : "status.ready", { live: on });
   micMeter.hidden = !on;
-  if (!on) setMicLevel(-100);
+  if (!on) {
+    setMicLevel(-100);
+    // Fin de séance : on remontre tout le texte.
+    mushroom?.veil(false);
+    verseText.classList.remove("veiled");
+  }
   bookMemorize.toggleAttribute("disabled", on);
 }
 
@@ -704,6 +806,9 @@ fab.addEventListener("click", async () => {
       if (memorizeRange) {
         const book = await ensureMushaf();
         if (book) void book.lock(book.index(memorizeRange.surah, memorizeRange.fromAyah));
+        // Récitation à l'aveugle : le texte se dévoile mot à mot.
+        verseText.classList.add("veiled");
+        book?.veil(true);
       }
       mushroom?.reading(true);
       mic = await engine.listen(session, {
@@ -815,6 +920,7 @@ function refreshLang() {
   syncMemorizeUi();
   syncSettingsUi();
   renderHistory();
+  renderFavorites();
 }
 
 langToggle.addEventListener("click", toggleLang);
