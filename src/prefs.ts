@@ -5,9 +5,16 @@
 
 export type Theme = "system" | "light" | "dark";
 export type QuranSize = "s" | "m" | "l";
+/** Taille du modèle : `auto` laisse le SDK choisir (Lite sur téléphone). */
+export type ModelTier = "auto" | "lite" | "full";
+/** Prudence du détecteur d'erreurs. */
+export type Sensitivity = "prudent" | "normal" | "reactif";
 
 const THEME_KEY = "tilawa:theme";
 const SIZE_KEY = "tilawa:quran-size";
+const TIER_KEY = "tilawa:model-tier";
+const SENS_KEY = "tilawa:sensitivity";
+const SELF_KEY = "tilawa:self-corrections";
 
 const darkQuery = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
 
@@ -41,6 +48,9 @@ export function applyTheme() {
   const resolved = choice === "system" ? (darkQuery?.matches ? "dark" : "light") : choice;
   document.documentElement.dataset.theme = resolved;
   document.documentElement.dataset.themeChoice = choice;
+  // La barre du navigateur suit le thème choisi, pas seulement celui du système.
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", resolved === "dark" ? "#0E1511" : "#F4FBF6");
 }
 
 export function setTheme(theme: Theme) {
@@ -55,6 +65,38 @@ export function applyQuranSize() {
 export function setQuranSize(size: QuranSize) {
   try { localStorage.setItem(SIZE_KEY, size); } catch { /* quota */ }
   applyQuranSize();
+}
+
+function readChoice<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  try {
+    const v = localStorage.getItem(key);
+    if (v && (allowed as readonly string[]).includes(v)) return v as T;
+  } catch { /* privé */ }
+  return fallback;
+}
+
+export function getModelTier(): ModelTier {
+  return readChoice(TIER_KEY, ["auto", "lite", "full"] as const, "auto");
+}
+
+export function setModelTier(tier: ModelTier) {
+  try { localStorage.setItem(TIER_KEY, tier); } catch { /* quota */ }
+}
+
+export function getSensitivity(): Sensitivity {
+  return readChoice(SENS_KEY, ["prudent", "normal", "reactif"] as const, "normal");
+}
+
+export function setSensitivity(s: Sensitivity) {
+  try { localStorage.setItem(SENS_KEY, s); } catch { /* quota */ }
+}
+
+export function getSelfCorrections(): boolean {
+  try { return localStorage.getItem(SELF_KEY) === "on"; } catch { return false; }
+}
+
+export function setSelfCorrections(on: boolean) {
+  try { localStorage.setItem(SELF_KEY, on ? "on" : "off"); } catch { /* quota */ }
 }
 
 /** Au chargement : applique les préférences et suit le thème système. */

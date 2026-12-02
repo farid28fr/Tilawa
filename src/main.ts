@@ -6,7 +6,11 @@ import { surahName } from "./surahs";
 import { createMushaf, type Mushaf } from "./mushaf";
 import { displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
 import { applyLang, getLang, locale, num, onLangChange, t, toggleLang } from "./i18n";
-import { getQuranSize, getTheme, initPrefs, setQuranSize, setTheme, type QuranSize, type Theme } from "./prefs";
+import {
+  getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTheme,
+  initPrefs, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTheme,
+  type ModelTier, type QuranSize, type Sensitivity, type Theme,
+} from "./prefs";
 
 // ---------- DOM ----------
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -15,6 +19,7 @@ const statusChip = $("status-chip"), loader = $("loader"), card = $("verse-card"
 const surahTitle = $("surah-name"), ayahChip = $("ayah-chip");
 const verseText = $("verse-text"), shareBtn = $("share-verse");
 const reciteStatus = $("recite-status"), recitePlace = $("recite-place");
+const reciteRange = $("recite-range"), reciteProgress = $("recite-progress"), reciteProgressFill = $("recite-progress-fill");
 const historyEl = $("history"), historyEmpty = $("history-empty"), clearBtn = $("clear-history");
 const langToggle = $("lang-toggle"), settingsBtn = $("settings-btn");
 const snackbar = $("snackbar");
@@ -24,12 +29,18 @@ const micMeter = $("mic-meter"), micLevel = $("mic-level");
 const bookSurah = $("book-surah") as unknown as HTMLSelectElement;
 const bookAyah = $("book-ayah") as unknown as HTMLSelectElement;
 const bookPrev = $("book-prev"), bookNext = $("book-next");
-const bookPage = $("book-page"), bookBookmark = $("book-bookmark");
+const bookPage = $("book-page"), bookBookmark = $("book-bookmark"), bookMemorize = $("book-memorize");
 
 // Réglages
 const settingsDialog = $("settings") as unknown as HTMLDialogElement;
 const settingsClose = $("settings-close"), settingsLang = $("settings-lang");
 const themeSeg = $("theme-seg"), sizeSeg = $("size-seg");
+const tierSeg = $("tier-seg"), sensSeg = $("sens-seg"), selfSeg = $("self-seg");
+
+// Récapitulatif
+const recapDialog = $("recap") as unknown as HTMLDialogElement;
+const recapClose = $("recap-close"), recapList = $("recap-list");
+const recapEmpty = $("recap-empty"), recapCount = $("recap-count");
 
 /** Nom complet de la sourate : « سورة البقرة » / « Al-Baqara ». */
 function surahLabel(surah: number): string {
@@ -97,6 +108,28 @@ function verseWords(surah: number, ayah: number): string[] {
   return a ? a.w.map((w) => w[2]) : [];
 }
 
+// ---------- Erreurs du détecteur ----------
+type MistakeState = "suspected" | "confirmed";
+interface Mistake { surah: number; ayah: number; word: number; cls: string; state: MistakeState }
+const mistakes = new Map<string, Mistake>(); // clé : sourate:verset:mot (index de référence, 1-based)
+
+interface VerseView { surah: number; ayah: number; spans: HTMLSpanElement[] }
+let verseView: VerseView | null = null;
+
+/** Applique les erreurs connues sur le verset affiché (mot par mot). */
+function paintMistakes() {
+  const v = verseView;
+  if (!v) return;
+  for (const span of v.spans) span.classList.remove("suspected", "wrong");
+  for (const m of mistakes.values()) {
+    if (m.surah !== v.surah || m.ayah !== v.ayah) continue;
+    const i = displayIndex(m.surah, m.ayah, m.word);
+    const span = v.spans[i];
+    if (!span) continue;
+    span.classList.add(m.state === "confirmed" ? "wrong" : "suspected");
+  }
+}
+
 /** Affiche le verset mot à mot ; `highlight` est l'index 1-based du mot en cours. */
 function renderVerse(surah: number, ayah: number, highlight?: number) {
   const words = verseWords(surah, ayah);
@@ -105,19 +138,39 @@ function renderVerse(surah: number, ayah: number, highlight?: number) {
     if (!ref) void refReady.then(() => { if (ref) renderVerse(surah, ayah, highlight); });
     return;
   }
-  verseText.replaceChildren();
-  words.forEach((text, i) => {
-    const span = document.createElement("span");
-    span.className = "word";
-    if (highlight !== undefined) {
-      if (i + 1 === highlight) span.classList.add("current");
-      else if (i + 1 < highlight) span.classList.add("read");
-    }
-    span.textContent = text;
-    verseText.appendChild(span);
-    verseText.appendChild(document.createTextNode(" "));
+  if (!verseView || verseView.surah !== surah || verseView.ayah !== ayah) {
+    verseText.replaceChildren();
+    const spans = words.map((text) => {
+      const span = document.createElement("span");
+      span.className = "word";
+      span.textContent = text;
+      verseText.appendChild(span);
+      verseText.appendChild(document.createTextNode(" "));
+      return span;
+    });
+    verseView = { surah, ayah, spans };
+  }
+  verseView.spans.forEach((span, i) => {
+    span.classList.toggle("current", highlight !== undefined && i + 1 === highlight);
+    span.classList.toggle("read", highlight !== undefined && i + 1 < highlight);
   });
+  paintMistakes();
   verseText.dataset.verse = `${surah}:${ayah}`;
+}
+
+function markMistake(e: any) {
+  const loc = e.location;
+  if (!loc) return;
+  const key = `${loc.surah}:${loc.ayah}:${loc.word}`;
+  if (e.state === "suspected" || e.state === "confirmed") {
+    mistakes.set(key, { surah: loc.surah, ayah: loc.ayah, word: loc.word, cls: e.errorClass, state: e.state });
+  } else {
+    // resolved / uncertain : on retire la marque
+    mistakes.delete(key);
+  }
+  const on = e.state === "suspected" || e.state === "confirmed";
+  mushroom?.mark(loc.surah, loc.ayah, Math.max(0, displayIndex(loc.surah, loc.ayah, loc.word)), on);
+  paintMistakes();
 }
 
 let reciteStateKey: string | null = null;
@@ -202,9 +255,11 @@ function ensureMushaf(): Promise<Mushaf | null> {
       } catch (err) {
         console.warn("Texte complet du mushaf indisponible :", err);
       }
-      await restoreBookPosition(book);
-      syncBookToLastWord(book);
+      // La barre se remplit tout de suite : la restauration de page tourne une
+      // animation qui peut attendre que l'onglet redevienne visible.
       syncBookUi();
+      void restoreBookPosition(book).then(() => syncBookUi());
+      syncBookToLastWord(book);
       return book;
     } catch (err) {
       console.warn("Livre indisponible :", err);
@@ -276,7 +331,10 @@ function syncBookUi() {
   const book = mushroom;
   if (!book) return;
   const page = book.currentPage();
-  bookPage.textContent = t("book.page", { p: num(page), total: num(book.pageCount) });
+  const full = t("book.page", { p: num(page), total: num(book.pageCount) });
+  bookPage.textContent = t("book.pageShort", { p: num(page), total: num(book.pageCount) });
+  bookPage.title = full;
+  bookPage.setAttribute("aria-label", full);
   if (field) {
     const { surah, ayah } = book.verseAtPage(page);
     syncSelects(surah, ayah);
@@ -288,7 +346,8 @@ function syncBookUi() {
 async function jumpTo(surah: number, ayah: number) {
   const book = await ensureMushaf();
   if (!book) return;
-  await book.lock(book.index(surah, ayah));
+  // On ne bloque pas sur l'animation : `onTurn` remettra la barre à jour à l'arrivée.
+  void book.lock(book.index(surah, ayah)).then(() => syncBookUi());
   syncBookUi();
 }
 
@@ -317,6 +376,72 @@ bookBookmark.addEventListener("click", () => {
   }
   updateBookmark(page);
 });
+
+// ---------- Mode mémorisation : réciter la page affichée ----------
+interface MemorizeRange { surah: number; fromAyah: number; toAyah: number }
+let memorizePage: number | null = null;
+let memorizeRange: MemorizeRange | null = null;
+let memorizeBusy = false;
+
+function setReciteProgress(fraction: number) {
+  const pct = Math.max(0, Math.min(1, fraction)) * 100;
+  reciteProgressFill.style.width = `${pct.toFixed(1)}%`;
+}
+
+function syncMemorizeUi() {
+  const on = memorizePage !== null;
+  bookMemorize.setAttribute("aria-pressed", String(on));
+  reciteRange.hidden = !on;
+  reciteProgress.hidden = !on;
+  if (!on || !memorizeRange) {
+    reciteRange.textContent = "";
+    setReciteProgress(0);
+    return;
+  }
+  reciteRange.textContent = t("memorize.range", {
+    surah: surahLabel(memorizeRange.surah),
+    from: num(memorizeRange.fromAyah),
+    to: num(memorizeRange.toAyah),
+  });
+}
+
+async function toggleMemorize() {
+  if (listening || memorizeBusy) return;
+  if (memorizePage !== null) {
+    memorizePage = null;
+    memorizeRange = null;
+    syncMemorizeUi();
+    toast(t("memorize.off"));
+    return;
+  }
+  memorizeBusy = true;
+  try {
+    const book = await ensureMushaf();
+    if (!book) return;
+    const page = book.currentPage();
+    const { from, to } = book.verseRangeAtPage(page);
+    const last = from.surah === to.surah
+      ? to.ayah
+      : (field?.ayahs[from.surah - 1] ?? from.ayah);
+    memorizePage = page;
+    memorizeRange = { surah: from.surah, fromAyah: from.ayah, toAyah: last };
+    syncMemorizeUi();
+    void book.lock(book.index(from.surah, from.ayah));
+  } finally {
+    memorizeBusy = false;
+  }
+}
+
+bookMemorize.addEventListener("click", () => void toggleMemorize());
+
+function updateMemorizeProgress(w: { surah: number; ayah: number }) {
+  const r = memorizeRange, book = mushroom;
+  if (!r || !book) return;
+  const start = book.index(r.surah, r.fromAyah);
+  const end = book.index(r.surah, r.toAyah);
+  const cur = book.index(w.surah, w.ayah);
+  setReciteProgress(end > start ? (cur - start + 1) / (end - start + 1) : 1);
+}
 
 function followBook(e: any) {
   const book = mushroom;
@@ -384,6 +509,67 @@ function showVerse(surah: number, ayah: number, save = true) {
   if (save) pushHistory(surah, ayah);
 }
 
+// ---------- Récapitulatif de fin de séance ----------
+function showRecap(list: any[]) {
+  const seen = new Set<string>();
+  const items = list.filter((m) => {
+    if (!m || m.state !== "confirmed" || seen.has(m.id)) return false;
+    seen.add(m.id);
+    return true;
+  });
+  recapList.replaceChildren();
+  recapCount.textContent = items.length ? t("recap.count", { n: num(items.length) }) : "";
+  recapEmpty.hidden = items.length > 0;
+  for (const m of items) {
+    const loc = m.location;
+    if (!loc) continue;
+    const li = document.createElement("li");
+    li.tabIndex = 0;
+    const head = document.createElement("div");
+    head.className = "recap-head";
+    const cls = document.createElement("span");
+    cls.className = "recap-class";
+    const memorization = ["wrong_word", "omitted_word", "added_word", "skipped_passage"];
+    cls.textContent = t(memorization.includes(m.errorClass) ? `mistake.${m.errorClass}` : "mistake.other");
+    const ref = document.createElement("span");
+    ref.className = "recap-ref";
+    ref.textContent = t("verse.place", { surah: surahLabel(loc.surah), n: num(loc.ayah) });
+    head.append(cls, ref);
+    const diff = document.createElement("div");
+    diff.className = "recap-diff";
+    if (m.expected || m.observed) {
+      const exp = document.createElement("b");
+      exp.textContent = m.expected ?? "—";
+      diff.append(`${t("recap.expected")} : `, exp);
+      if (m.observed) {
+        const said = document.createElement("span");
+        said.className = "said";
+        said.textContent = m.observed;
+        diff.append(" · ", `${t("recap.observed")} : `, said);
+      }
+    } else {
+      diff.textContent = t("recap.see");
+    }
+    li.append(head, diff);
+    const go = () => {
+      recapDialog.close();
+      showVerse(loc.surah, loc.ayah, false);
+      void jumpTo(loc.surah, loc.ayah);
+      goTo("view-mushaf");
+    };
+    li.addEventListener("click", go);
+    li.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); }
+    });
+    recapList.appendChild(li);
+  }
+  recapDialog.showModal();
+}
+recapClose.addEventListener("click", () => recapDialog.close());
+recapDialog.addEventListener("click", (e) => {
+  if (e.target === recapDialog) recapDialog.close();
+});
+
 // ---------- Événements Tilawa v2 ----------
 const STATE_KEYS: Record<string, string> = {
   acquiring: "state.acquiring",
@@ -392,15 +578,23 @@ const STATE_KEYS: Record<string, string> = {
   lost: "state.lost",
 };
 let current = "";
+let sessionHadLock = false;
+
 function onEvent(e: any) {
+  if (e.type === "checker") {
+    markMistake(e);
+    return;
+  }
   if (e.type !== "position") return;
   const w = e.observed?.[0]?.word;
   if (e.state === "locked" && w) {
     const key = `${w.surah}:${w.ayah}`;
     lastWord = w;
+    sessionHadLock = true;
     if (key !== current) { current = key; showVerse(w.surah, w.ayah); }
     renderVerse(w.surah, w.ayah, w.word);
     setReciteStatus(null);
+    updateMemorizeProgress(w);
   } else {
     setReciteStatus(STATE_KEYS[e.state] ?? null);
     // Avant le premier verrouillage, on montre déjà le verset attendu, sans surlignage.
@@ -411,13 +605,25 @@ function onEvent(e: any) {
 
 // ---------- Moteur ----------
 let tilawa: Awaited<ReturnType<typeof createTilawa>> | null = null;
+
+/** Politique de séance selon la sensibilité choisie. */
+function sessionPolicy(): any {
+  const s = getSensitivity();
+  const ms = s === "prudent" ? 4000 : s === "reactif" ? 1500 : 2500;
+  return {
+    confirm: { after: "delay", ms },
+    minConfidence: s === "prudent" ? 0.7 : s === "reactif" ? 0.5 : 0.6,
+    countSelfCorrections: getSelfCorrections(),
+  };
+}
+
 async function getTilawa() {
   if (tilawa) return tilawa;
   loader.hidden = false;
   setStatus("status.loading");
   try {
     tilawa = await createTilawa({
-      tier: "auto", // modèle « lite » (25 Mo) sur téléphone, « full » (68 Mo) sinon
+      tier: getModelTier(),
       // Les .wasm/.mjs d'onnxruntime sont servis par l'app (copiés par scripts/copy-ort.mjs),
       // sinon le CDN par défaut renvoie un 404 pour la version installée.
       wasmPaths: `${import.meta.env.BASE_URL}ort/`,
@@ -443,6 +649,7 @@ function setUi(on: boolean) {
   setStatus(on ? "status.listening" : "status.ready", { live: on });
   micMeter.hidden = !on;
   if (!on) setMicLevel(-100);
+  bookMemorize.toggleAttribute("disabled", on);
 }
 
 /** dBFS → largeur de jauge (0..1). En dessous de −60 dB, on considère le silence. */
@@ -458,25 +665,38 @@ fab.addEventListener("click", async () => {
     if (listening) {
       setUi(false);
       await mic?.stop();
-      const n = session?.mistakes?.().length ?? 0;
+      const found = session?.mistakes?.() ?? [];
       session = null; mic = null; current = "";
       setReciteStatus(null);
       mushroom?.reading(false);
       mushroom?.survey();
-      verseText.querySelectorAll(".word").forEach((el) => (el.className = "word"));
-      if (n > 0) toast(t("toast.mistakes", { n: num(n) }));
+      mistakes.clear();
+      paintMistakes();
+      setReciteProgress(0);
+      if (sessionHadLock) showRecap(found);
     } else {
       // À appeler de façon synchrone dans le clic (obligatoire sur iOS)
       const prepared = prepareMicrophone();
       const engine = await getTilawa();
-      session = engine.startFreeRecitation();
+      session = memorizeRange
+        ? engine.startMemorization(memorizeRange, sessionPolicy())
+        : engine.startFreeRecitation(sessionPolicy());
       session.subscribe(onEvent);
+      current = "";
+      sessionHadLock = false;
+      mistakes.clear();
+      paintMistakes();
+      setReciteProgress(0);
+      if (memorizeRange) {
+        const book = await ensureMushaf();
+        if (book) void book.lock(book.index(memorizeRange.surah, memorizeRange.fromAyah));
+      }
+      mushroom?.reading(true);
       mic = await engine.listen(session, {
         prepared,
         onLevel: (db: number) => { if (listening) setMicLevel(db); },
       } as any);
       setReciteStatus("state.acquiring");
-      mushroom?.reading(true);
       setUi(true);
     }
   } catch (err: any) {
@@ -484,6 +704,8 @@ fab.addEventListener("click", async () => {
     setUi(false);
     setReciteStatus(null);
     mushroom?.reading(false);
+    session = null;
+    mic = null;
     const reason = err?.reason;
     toast(t(
       reason === "denied" ? "err.denied"
@@ -497,19 +719,17 @@ fab.addEventListener("click", async () => {
 });
 
 // ---------- Réglages ----------
-function syncThemeUi() {
-  const choice = getTheme();
-  for (const b of themeSeg.querySelectorAll<HTMLButtonElement>("[data-theme-choice]"))
-    b.setAttribute("aria-pressed", String(b.dataset.themeChoice === choice));
+function setPressed(container: HTMLElement, attr: string, value: string) {
+  for (const b of container.querySelectorAll<HTMLButtonElement>(`[${attr}]`))
+    b.setAttribute("aria-pressed", String(b.getAttribute(attr) === value));
 }
-function syncSizeUi() {
-  const size = getQuranSize();
-  for (const b of sizeSeg.querySelectorAll<HTMLButtonElement>("[data-size-choice]"))
-    b.setAttribute("aria-pressed", String(b.dataset.sizeChoice === size));
-}
+
 function syncSettingsUi() {
-  syncThemeUi();
-  syncSizeUi();
+  setPressed(themeSeg, "data-theme-choice", getTheme());
+  setPressed(sizeSeg, "data-size-choice", getQuranSize());
+  setPressed(tierSeg, "data-tier", getModelTier());
+  setPressed(sensSeg, "data-sens", getSensitivity());
+  setPressed(selfSeg, "data-self", getSelfCorrections() ? "on" : "off");
   settingsLang.textContent = getLang() === "ar" ? "Français" : "العربية";
 }
 
@@ -517,13 +737,37 @@ themeSeg.addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-theme-choice]");
   if (!b) return;
   setTheme(b.dataset.themeChoice as Theme);
-  syncThemeUi();
+  syncSettingsUi();
 });
 sizeSeg.addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-size-choice]");
   if (!b) return;
   setQuranSize(b.dataset.sizeChoice as QuranSize);
-  syncSizeUi();
+  syncSettingsUi();
+});
+tierSeg.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-tier]");
+  if (!b) return;
+  setModelTier(b.dataset.tier as ModelTier);
+  syncSettingsUi();
+  // Le modèle est chargé au démarrage : on libère l'instance pour recharger au prochain écoute.
+  if (!listening && tilawa) {
+    const old = tilawa;
+    tilawa = null;
+    void old.dispose().catch(() => {});
+  }
+});
+sensSeg.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-sens]");
+  if (!b) return;
+  setSensitivity(b.dataset.sens as Sensitivity);
+  syncSettingsUi();
+});
+selfSeg.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-self]");
+  if (!b) return;
+  setSelfCorrections(b.dataset.self === "on");
+  syncSettingsUi();
 });
 
 settingsBtn.addEventListener("click", () => {
@@ -554,6 +798,7 @@ function refreshLang() {
   bookPrev.textContent = rtl ? "›" : "‹";
   bookNext.textContent = rtl ? "‹" : "›";
   syncBookUi();
+  syncMemorizeUi();
   syncSettingsUi();
   renderHistory();
 }
@@ -567,3 +812,10 @@ refreshLang();
 
 // Le livre est l'écran d'accueil : on le prépare dès le chargement.
 void ensureMushaf();
+
+// Hors-ligne : l'app (HTML/JS/CSS) est mise en cache par le service worker après la première visite.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}

@@ -18,6 +18,17 @@ https://tilawa.dev), sous licence MIT — Copyright (c) 2026 yazinsai :
 
 Licence MIT complète : https://github.com/yazinsai/tilawa/blob/main/LICENSE
 
+## Moteur de reconnaissance (Tilawa v2)
+
+`@tilawa/core` (MIT) et ses poids v2 sont distribués par le projet Tilawa
+(https://github.com/yazinsai/tilawa, https://tilawa.dev).
+
+- Poids v2 (Lite 24,7 Mo / Full 67,8 Mo) : **CC BY 4.0** — usage commercial autorisé
+  avec le crédit « Tilawa (tilawa.dev) ».
+- Les modèles ne sont pas inclus dans ce dépôt : ils sont téléchargés au premier
+  lancement puis mis en cache sur l'appareil.
+
+
 ## Police
 
 `@fontsource/amiri-quran` — Amiri Quran, SIL Open Font License 1.1

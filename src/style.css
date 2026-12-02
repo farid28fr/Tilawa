@@ -5,6 +5,8 @@
   --surface: #F4FBF6; --surface-container: #E9F0EB; --surface-high: #E3EAE5;
   --on-surface: #171D19; --on-surface-variant: #404943; --outline: #707973;
   --inverse-surface: #2C322E; --inverse-on-surface: #ECF2ED;
+  --error: #B3261E; --error-container: #F9DEDC; --on-error-container: #410E0B;
+  --warning: #E0A800;
   --book-bg: #0E3A2C;
   --quran-scale: 1;
   --r-xl: 28px; --r-l: 16px;
@@ -22,6 +24,8 @@ html[lang="fr"] { font-family: Roboto, "Google Sans", system-ui, -apple-system, 
   --surface: #0E1511; --surface-container: #1A211D; --surface-high: #252C27;
   --on-surface: #DDE4DE; --on-surface-variant: #BFC9C1; --outline: #8A938C;
   --inverse-surface: #DDE4DE; --inverse-on-surface: #2C322E;
+  --error: #F2B8B5; --error-container: #8C1D18; --on-error-container: #F9DEDC;
+  --warning: #F2CC60;
   color-scheme: dark;
 }
 /* Taille du texte coranique (réglages). */
@@ -87,6 +91,12 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 .verse-text .word { border-radius: 6px; padding: 0 2px; transition: color .2s, background-color .2s; }
 .verse-text .word.read { color: color-mix(in srgb, currentColor 50%, transparent); }
 .verse-text .word.current { background: var(--primary); color: var(--on-primary); }
+/* Erreurs du détecteur : hésitation (ambre) puis confirmation (rouge, souligné). */
+.verse-text .word.suspected { background: color-mix(in srgb, var(--warning) 30%, transparent); }
+.verse-text .word.wrong {
+  background: var(--error-container); color: var(--on-error-container);
+  text-decoration: underline wavy var(--error) 2px; text-underline-offset: 4px;
+}
 .hint { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--on-surface-variant); }
 .verse-card:not(.empty) .hint { display: none; }
 .verse-card.empty .card-tools { display: none; }
@@ -104,6 +114,11 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 .recite-status[hidden] { display: none; }
 .recite-place { margin: 0 0 4px; font-size: 13px; font-weight: 500; color: var(--primary); }
 .recite-place[hidden] { display: none; }
+.recite-range { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--primary); }
+.recite-range[hidden] { display: none; }
+.recite-progress { height: 4px; margin: 0 0 8px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.recite-progress[hidden] { display: none; }
+#recite-progress-fill { height: 100%; width: 0; border-radius: 2px; background: var(--primary); transition: width .3s; }
 
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { display: flex; align-items: center; gap: 16px; padding: 12px 8px; border-radius: var(--r-l); cursor: pointer; }
@@ -152,7 +167,7 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 
 /* Livre interactif : fond vert profond assorti à la palette de l'app */
 .mushaf-stage {
-  position: relative; height: min(72svh, 760px); overflow: hidden;
+  position: relative; height: clamp(240px, calc(100svh - 280px), 760px); overflow: hidden;
   border-radius: var(--r-l); background: var(--book-bg);
 }
 .mushaf-stage .mushaf { inset: 0; }
@@ -179,10 +194,11 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 .book-controls { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; }
 .book-page {
   min-width: 82px; text-align: center; font-size: 12px; color: var(--on-surface-variant);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .bookmark { font-size: 18px; line-height: 1; }
 .bookmark[aria-pressed="true"] { color: var(--primary); }
+.memorize-btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 
 /* Jauge de niveau du micro, au-dessus du bouton d'écoute. */
 .mic-meter {
@@ -213,6 +229,7 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 .sheet-head h2 { margin: 0; font-size: 20px; font-weight: 500; }
 .setting { margin-top: 18px; }
 .setting h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--on-surface-variant); }
+.setting-note { margin: 6px 2px 0; font-size: 12px; color: var(--on-surface-variant); }
 .segmented { display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--surface-high); }
 .segmented button {
   flex: 1; padding: 9px 8px; border: 0; border-radius: 9px; background: none;
@@ -224,3 +241,19 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 @media (min-width: 600px) {
   .sheet { margin: auto; border-radius: var(--r-xl); }
 }
+
+/* Récapitulatif de fin de séance : une ligne par erreur confirmée. */
+.recap-count { margin: 2px 0 10px; font-size: 13px; color: var(--on-surface-variant); }
+.recap-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.recap-list li {
+  display: flex; flex-direction: column; gap: 3px; padding: 10px 12px;
+  border-radius: 12px; background: var(--surface-high); cursor: pointer;
+}
+.recap-list li:hover { background: color-mix(in srgb, var(--primary) 12%, var(--surface-high)); }
+.recap-list li:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.recap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.recap-class { font-size: 13px; font-weight: 500; color: var(--error); }
+.recap-ref { flex: none; font-size: 12px; color: var(--on-surface-variant); }
+.recap-diff { font-size: 13px; line-height: 1.6; color: var(--on-surface-variant); }
+.recap-diff b { font-weight: 500; color: var(--on-surface); }
+.recap-diff .said { color: var(--error); }

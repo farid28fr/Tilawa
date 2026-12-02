@@ -1,4 +1,5 @@
 import { createReadStream, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 
@@ -27,7 +28,94 @@ function ortAssets(): Plugin {
   };
 }
 
+/**
+ * Service worker hors-ligne : à la construction, on précache la coquille (HTML,
+ * JS/CSS hachés, manifeste, icônes). Le modèle et le wasm ne sont pas précachés :
+ * le SDK gère son propre cache, et ils sont bien trop lourds pour `addAll`.
+ */
+function offlineShell(): Plugin {
+  return {
+    name: "tilawa-offline-shell",
+    apply: "build",
+    generateBundle(_options, bundle) {
+      const base = "/";
+      const files = Object.keys(bundle)
+        .filter((file) => !file.endsWith(".map") && !file.endsWith(".wasm"))
+        .map((file) => base + file);
+      const extra = [
+        base + "index.html",
+        base + "manifest.webmanifest",
+        base + "icons/icon-192.png",
+        base + "icons/icon-512.png",
+        base + "icons/maskable-512.png",
+        // Données locales du livre et du texte : sans elles, l'app s'ouvre hors-ligne
+        // mais le mushaf reste vide.
+        base + "field.json",
+        base + "mushaf.json",
+        base + "quran-text.txt",
+        base + "models/quran.json",
+        base + "models/zipformer_quran.json",
+      ];
+      const precache = [...new Set([...files, ...extra])];
+      const version = "tilawa-" + createHash("sha256").update(precache.join("|")).digest("hex").slice(0, 8);
+      const source = `/* Généré par vite.config.ts — ne pas éditer à la main. */
+const VERSION = ${JSON.stringify(version)};
+const PRECACHE = ${JSON.stringify(precache, null, 2)};
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(VERSION)
+      .then((cache) => cache.addAll(PRECACHE))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  // Le SDK met déjà le modèle et le wasm en cache : on ne les double pas ici.
+  if (url.pathname.startsWith("/ort/")) return;
+
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(VERSION).then((cache) => cache.put("/index.html", copy));
+          return res;
+        })
+        .catch(() => caches.match("/index.html")),
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(VERSION).then((cache) => cache.put(req, copy));
+      }
+      return res;
+    })),
+  );
+});
+`;
+      this.emitFile({ type: "asset", fileName: "sw.js", source });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [ortAssets()],
+  plugins: [ortAssets(), offlineShell()],
   build: { target: "es2022" },
 });

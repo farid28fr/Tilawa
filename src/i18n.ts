@@ -45,6 +45,7 @@ const DICT: Record<string, Entry> = {
   "book.surah": { ar: "السورة", fr: "Sourate" },
   "book.ayah": { ar: "الآية", fr: "Verset" },
   "book.page": { ar: "صفحة {p} / {total}", fr: "Page {p} / {total}" },
+  "book.pageShort": { ar: "{p} / {total}", fr: "{p} / {total}" },
   "book.prev": { ar: "الصفحة السابقة", fr: "Page précédente" },
   "book.next": { ar: "الصفحة التالية", fr: "Page suivante" },
   "book.bookmark": { ar: "علامة الصفحة", fr: "Signet de page" },
@@ -68,6 +69,24 @@ const DICT: Record<string, Entry> = {
 
   "toast.mistakes": { ar: "تم رصد {n} خطأ محتمل", fr: "{n} erreur(s) possible(s) détectée(s)" },
 
+  "mistake.wrong_word": { ar: "كلمة خاطئة", fr: "Mot erroné" },
+  "mistake.omitted_word": { ar: "كلمة محذوفة", fr: "Mot omis" },
+  "mistake.added_word": { ar: "كلمة زائدة", fr: "Mot ajouté" },
+  "mistake.skipped_passage": { ar: "مقطع متروك", fr: "Passage sauté" },
+  "mistake.other": { ar: "خطأ", fr: "Erreur" },
+
+  "recap.title": { ar: "ملخّص التلاوة", fr: "Récapitulatif de la séance" },
+  "recap.none": { ar: "لم تُرصد أخطاء. أحسنت!", fr: "Aucune erreur relevée. Bravo !" },
+  "recap.count": { ar: "{n} خطأ", fr: "{n} erreur(s)" },
+  "recap.expected": { ar: "المتوقع", fr: "Attendu" },
+  "recap.observed": { ar: "المسموع", fr: "Entendu" },
+  "recap.see": { ar: "عرض الآية", fr: "Voir le verset" },
+
+  "memorize.toggle": { ar: "تلاوة هذه الصفحة", fr: "Réciter cette page" },
+  "memorize.on": { ar: "وضع الحفظ: صفحة {p}", fr: "Mémorisation : page {p}" },
+  "memorize.range": { ar: "{surah} · من الآية {from} إلى {to}", fr: "{surah} · versets {from}–{to}" },
+  "memorize.off": { ar: "تم إيقاف وضع الحفظ", fr: "Mode mémorisation désactivé" },
+
   "err.denied": { ar: "تم رفض الميكروفون: اسمح به من إعدادات المتصفح.", fr: "Micro refusé : autorise-le dans les réglages du navigateur." },
   "err.insecure": { ar: "الميكروفون يتطلب HTTPS أو localhost.", fr: "Le micro demande HTTPS ou localhost." },
   "err.unavailable": { ar: "لا يوجد ميكروفون متاح.", fr: "Aucun micro disponible." },
@@ -90,6 +109,18 @@ const DICT: Record<string, Entry> = {
   "settings.medium": { ar: "متوسط", fr: "Moyen" },
   "settings.large": { ar: "كبير", fr: "Grand" },
   "settings.language": { ar: "اللغة", fr: "Langue" },
+  "settings.model": { ar: "حجم النموذج", fr: "Taille du modèle" },
+  "settings.modelAuto": { ar: "تلقائي", fr: "Auto" },
+  "settings.modelLite": { ar: "خفيف (٢٥ م.ب)", fr: "Léger (25 Mo)" },
+  "settings.modelFull": { ar: "كامل (٦٨ م.ب)", fr: "Complet (68 Mo)" },
+  "settings.modelNext": { ar: "سيُطبَّق عند التشغيل التالي", fr: "S’appliquera à la prochaine écoute" },
+  "settings.sensitivity": { ar: "حساسية الكشف", fr: "Sensibilité de détection" },
+  "settings.prudent": { ar: "حذر", fr: "Prudent" },
+  "settings.normal": { ar: "عادي", fr: "Normal" },
+  "settings.reactive": { ar: "سريع", fr: "Réactif" },
+  "settings.selfCorrections": { ar: "احتساب التصحيح الذاتي خطأً", fr: "Compter l’auto-correction comme erreur" },
+  "settings.yes": { ar: "نعم", fr: "Oui" },
+  "settings.no": { ar: "لا", fr: "Non" },
 };
 
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";

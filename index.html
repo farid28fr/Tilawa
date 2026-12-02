@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#F4FBF6" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#0E1511" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#F4FBF6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="تلاوة" />
   <title>تلاوة — اقرأ القرآن. شاهد الآية.</title>
   <script>
     // Applique langue, thème et taille de texte avant le premier rendu.
@@ -16,11 +19,16 @@
       var dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
       document.documentElement.dataset.theme = dark ? "dark" : "light";
       document.documentElement.dataset.themeChoice = theme;
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", dark ? "#0E1511" : "#F4FBF6");
       var size = localStorage.getItem("tilawa:quran-size");
       document.documentElement.dataset.quranSize = size === "s" || size === "l" ? size : "m";
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="/src/style.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
 </head>
 <body>
   <header class="top-bar">
@@ -55,6 +63,8 @@
       <article class="transcript-card">
         <h3 data-i18n="transcript.title">متابعة التلاوة</h3>
         <div id="recite-status" class="recite-status" hidden></div>
+        <div id="recite-range" class="recite-range" hidden></div>
+        <div id="recite-progress" class="recite-progress" hidden><div id="recite-progress-fill"></div></div>
         <div id="recite-place" class="recite-place" hidden></div>
       </article>
     </section>
@@ -76,6 +86,9 @@
           <span id="book-page" class="book-page"></span>
           <button id="book-next" class="icon-btn" type="button" data-i18n-aria="book.next" aria-label="الصفحة التالية">›</button>
           <button id="book-bookmark" class="icon-btn bookmark" type="button" data-i18n-aria="book.bookmark" aria-label="علامة الصفحة">☆</button>
+          <button id="book-memorize" class="icon-btn memorize-btn" type="button" data-i18n-aria="memorize.toggle" aria-label="تلاوة هذه الصفحة" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-13a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+          </button>
         </div>
       </div>
       <div id="mushaf-stage" class="mushaf-stage">
@@ -137,9 +150,46 @@
     </div>
 
     <div class="setting">
+      <h3 id="tier-label" data-i18n="settings.model">حجم النموذج</h3>
+      <div class="segmented" id="tier-seg" role="group" aria-labelledby="tier-label">
+        <button type="button" data-tier="auto" data-i18n="settings.modelAuto">تلقائي</button>
+        <button type="button" data-tier="lite" data-i18n="settings.modelLite">خفيف</button>
+        <button type="button" data-tier="full" data-i18n="settings.modelFull">كامل</button>
+      </div>
+      <p class="setting-note" data-i18n="settings.modelNext">سيُطبَّق عند التشغيل التالي</p>
+    </div>
+
+    <div class="setting">
+      <h3 id="sens-label" data-i18n="settings.sensitivity">حساسية الكشف</h3>
+      <div class="segmented" id="sens-seg" role="group" aria-labelledby="sens-label">
+        <button type="button" data-sens="prudent" data-i18n="settings.prudent">حذر</button>
+        <button type="button" data-sens="normal" data-i18n="settings.normal">عادي</button>
+        <button type="button" data-sens="reactif" data-i18n="settings.reactive">سريع</button>
+      </div>
+    </div>
+
+    <div class="setting">
+      <h3 id="self-label" data-i18n="settings.selfCorrections">احتساب التصحيح الذاتي خطأً</h3>
+      <div class="segmented" id="self-seg" role="group" aria-labelledby="self-label">
+        <button type="button" data-self="off" data-i18n="settings.no">لا</button>
+        <button type="button" data-self="on" data-i18n="settings.yes">نعم</button>
+      </div>
+    </div>
+
+    <div class="setting">
       <h3 data-i18n="settings.language">اللغة</h3>
       <button id="settings-lang" class="text-btn" type="button"></button>
     </div>
+  </dialog>
+
+  <dialog id="recap" class="sheet recap-sheet" aria-labelledby="recap-title">
+    <div class="sheet-head">
+      <h2 id="recap-title" data-i18n="recap.title">ملخّص التلاوة</h2>
+      <button id="recap-close" class="icon-btn" type="button" data-i18n-aria="settings.close" aria-label="إغلاق">✕</button>
+    </div>
+    <p id="recap-count" class="recap-count"></p>
+    <p id="recap-empty" class="hint" data-i18n="recap.none" hidden>لم تُرصد أخطاء. أحسنت!</p>
+    <ul id="recap-list" class="recap-list"></ul>
   </dialog>
 
   <div id="snackbar" class="snackbar" role="status"></div>
