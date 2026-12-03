@@ -63,7 +63,7 @@ function toast(msg: string) {
 }
 
 // ---------- État de l'interface (relibellé au changement de langue) ----------
-type StatusKey = "status.ready" | "status.listening" | "status.loading" | "status.loadingPct";
+type StatusKey = "status.ready" | "status.listening" | "status.loading" | "status.loadingPct" | "status.preparing";
 let statusState: { key: StatusKey; pct?: number; live?: boolean } = { key: "status.ready" };
 function renderStatus() {
   const { key, pct, live } = statusState;
@@ -73,6 +73,11 @@ function renderStatus() {
     ? t(key, { pct: num(Math.round(pct ?? 0)) })
     : t(key);
   statusChip.classList.toggle("live", !!live);
+  // Pendant le chargement/préparation, le point clignote : l'app travaille encore.
+  statusChip.classList.toggle(
+    "working",
+    key === "status.loading" || key === "status.loadingPct" || key === "status.preparing",
+  );
 }
 function setStatus(key: StatusKey, opts: { pct?: number; live?: boolean } = {}) {
   statusState = { key, ...opts };
@@ -944,8 +949,22 @@ async function getTilawa() {
       // Les .wasm/.mjs d'onnxruntime sont servis par l'app (copiés par scripts/copy-ort.mjs),
       // sinon le CDN par défaut renvoie un 404 pour la version installée.
       wasmPaths: `${import.meta.env.BASE_URL}ort/`,
+      // Le moteur signale plusieurs étapes (modèle, référence, échauffement). Seul le
+      // téléchargement du modèle a un pourcentage utile : la référence se télécharge
+      // en parallèle (sinon l'affichage sauterait entre % et « Préparation… »), et
+      // l'échauffement envoie une fraction 0 qui faisait retomber à 0 %. On passe
+      // donc à « Préparation… » dès que le modèle est là, sans jamais reculer.
       onProgress: (p: any) => {
-        if (typeof p?.fraction === "number") setStatus("status.loadingPct", { pct: p.fraction * 100 });
+        if (p?.stage === "model") {
+          if (typeof p.fraction === "number" && p.fraction < 1) {
+            setStatus("status.loadingPct", { pct: p.fraction * 100 });
+          } else {
+            setStatus("status.preparing");
+          }
+          return;
+        }
+        if (p?.stage === "warmup") setStatus("status.preparing");
+        // « reference » et les autres étapes ne doivent pas faire clignoter l'indicateur.
       },
     } as any);
   } finally {
@@ -984,6 +1003,14 @@ function setMicLevel(db: number) {
   micLevel.style.width = `${(v * 100).toFixed(0)}%`;
 }
 
+/** Le bouton reste actif mais montre qu'il travaille : libellé « Préparation… » et icône qui tourne.
+ *  Il est déjà `disabled` pendant le démarrage, mais un état visible évite de croire à un échec. */
+function setFabBusy(on: boolean) {
+  fab.classList.toggle("busy", on);
+  if (on) fab.setAttribute("aria-busy", "true");
+  else fab.removeAttribute("aria-busy");
+}
+
 fab.addEventListener("click", async () => {
   if (fab.hasAttribute("disabled")) return;
   fab.setAttribute("disabled", "true");
@@ -1003,6 +1030,9 @@ fab.addEventListener("click", async () => {
     } else {
       // À appeler de façon synchrone dans le clic (obligatoire sur iOS)
       const prepared = prepareMicrophone();
+      // Le modèle peut mettre quelques secondes à se préparer : on l'annonce clairement.
+      setFabBusy(true);
+      fabLabel.textContent = t("fab.preparing");
       const engine = await getTilawa();
       session = memorizeRange
         ? engine.startMemorization(memorizeRange, sessionPolicy())
@@ -1050,6 +1080,7 @@ fab.addEventListener("click", async () => {
       : "err.load",
     ));
   } finally {
+    setFabBusy(false);
     fab.removeAttribute("disabled");
   }
 });
@@ -1125,7 +1156,9 @@ settingsLang.addEventListener("click", () => {
 function refreshLang() {
   langToggle.textContent = getLang() === "ar" ? "FR" : "AR";
   renderStatus();
-  fabLabel.textContent = listening ? t("fab.stop") : t("fab.listen");
+  fabLabel.textContent = fab.classList.contains("busy") && !listening
+    ? t("fab.preparing")
+    : listening ? t("fab.stop") : t("fab.listen");
   if (reciteStateKey) setReciteStatus(reciteStateKey);
   renderVerseLabels();
   if (bookError) mushafNote.textContent = t("book.error");

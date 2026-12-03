@@ -22,6 +22,7 @@ const DICT: Record<string, Entry> = {
   "status.listening": { ar: "يستمع", fr: "À l’écoute" },
   "status.loading": { ar: "جارٍ التحميل…", fr: "Chargement…" },
   "status.loadingPct": { ar: "جارٍ التحميل {pct}٪", fr: "Chargement {pct} %" },
+  "status.preparing": { ar: "جارٍ التحضير…", fr: "Préparation…" },
 
   "hint.listen": {
     ar: "اضغط على «استمع» ثم اقرأ آية. كل شيء يبقى على هاتفك.",
@@ -66,6 +67,7 @@ const DICT: Record<string, Entry> = {
 
   "fab.listen": { ar: "ابدأ التلاوة", fr: "Commencez à réciter" },
   "fab.stop": { ar: "إيقاف", fr: "Arrêter" },
+  "fab.preparing": { ar: "جارٍ التحضير…", fr: "Préparation…" },
 
   "nav.text": { ar: "النص", fr: "Texte" },
   "nav.book": { ar: "الكتاب", fr: "Livre" },

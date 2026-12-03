@@ -51,6 +51,9 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 /* Indicateur d'état : un point le distingue du bouton de langue, et il disparaît au repos. */
 #status-chip { display: inline-flex; align-items: center; gap: 6px; }
 #status-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .65; }
+/* Pendant un chargement ou une préparation, le point clignote pour dire que l'app travaille. */
+#status-chip.working::before { animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .15; } }
 #status-chip[hidden] { display: none; }
 .lang-toggle {
   background: none; border-color: var(--primary); color: var(--primary);
@@ -151,7 +154,11 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
   border-radius: var(--r-l); background: var(--primary); color: var(--on-primary);
   font-family: inherit; font-size: 16px; font-weight: 500; box-shadow: 0 3px 8px rgba(0,0,0,.3); cursor: pointer;
 }
-.fab:active { transform: scale(.97); }
+.fab:not([disabled]):active { transform: scale(.97); }
+.fab[disabled] { opacity: .75; cursor: progress; }
+/* Démarrage : le bouton montre qu'il travaille au lieu de rester figé. */
+.fab.busy:not(.recording) svg { animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .fab.recording { background: #B3261E; color: #fff; }
 .fab.recording svg { animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.2); } }
