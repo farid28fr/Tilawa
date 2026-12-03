@@ -140,6 +140,48 @@
     </button>
   </nav>
 
+  <dialog id="onboarding" class="onboarding" aria-labelledby="onboarding-title">
+    <div class="onboarding-inner">
+      <header class="onboarding-top">
+        <span id="onboarding-title" class="onboarding-welcome" data-i18n="onboarding.welcome">مرحبًا بك في تلاوة</span>
+        <button id="onboarding-lang" class="chip lang-toggle" type="button" data-i18n-title="lang.toggle" data-i18n-aria="lang.toggle">FR</button>
+      </header>
+
+      <div class="onboarding-slides">
+        <section class="onboarding-slide" data-step="0">
+          <div class="onboarding-art" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg>
+          </div>
+          <h2 data-i18n="onboarding.micTitle">ميكروفونك يكفي</h2>
+          <p data-i18n="onboarding.micText">اضغط على «ابدأ التلاوة» واسمح بالميكروفون. يستمع التطبيق إلى تلاوتك ويحدّد الآية والكلمة التي تقرأها.</p>
+        </section>
+
+        <section class="onboarding-slide" data-step="1">
+          <div class="onboarding-art" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6-9h-1V6a5 5 0 0 0-10 0v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6a3 3 0 0 1 6 0v2H9V6zm9 14H6V10h12v10z"/></svg>
+          </div>
+          <h2 data-i18n="onboarding.privacyTitle">خصوصية كاملة</h2>
+          <p data-i18n="onboarding.privacyText">تتم المعالجة على هاتفك. لا يُرسَل صوتك إلى أي خادم، ولا حاجة إلى حساب.</p>
+        </section>
+
+        <section class="onboarding-slide" data-step="2">
+          <div class="onboarding-art" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M21 4.5H14a2 2 0 0 0-2 2v13a2.5 2.5 0 0 1 2-1h7a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1zM10 4.5H3a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h7a2.5 2.5 0 0 1 2 1v-13a2 2 0 0 0-2-2z"/></svg>
+          </div>
+          <h2 data-i18n="onboarding.memoTitle">احفظ كلمةً كلمة</h2>
+          <p data-i18n="onboarding.memoText">في وضع الحفظ يُخفى النص، ويظهر كل كلمة عندما تقرأها. وإن تعطّلت، أظهر الكلمة التالية بلمسة.</p>
+        </section>
+      </div>
+
+      <div class="onboarding-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+
+      <footer class="onboarding-actions">
+        <button id="onboarding-skip" class="text-btn" type="button" data-i18n="onboarding.skip">تخطّي</button>
+        <button id="onboarding-next" class="onboarding-next" type="button" data-i18n="onboarding.next">التالي</button>
+      </footer>
+    </div>
+  </dialog>
+
   <dialog id="settings" class="sheet" aria-labelledby="settings-title">
     <div class="sheet-head">
       <h2 id="settings-title" data-i18n="settings.title">الإعدادات</h2>
@@ -189,6 +231,27 @@
         <button type="button" data-self="off" data-i18n="settings.no">لا</button>
         <button type="button" data-self="on" data-i18n="settings.yes">نعم</button>
       </div>
+    </div>
+
+    <div class="setting">
+      <h3 id="wake-label" data-i18n="settings.wakeLock">إبقاء الشاشة مضاءة أثناء التلاوة</h3>
+      <div class="segmented" id="wake-seg" role="group" aria-labelledby="wake-label">
+        <button type="button" data-wake="off" data-i18n="settings.no">لا</button>
+        <button type="button" data-wake="on" data-i18n="settings.yes">نعم</button>
+      </div>
+    </div>
+
+    <div class="setting">
+      <h3 id="scroll-label" data-i18n="settings.autoScroll">تمرير تلقائي مع الكلمة</h3>
+      <div class="segmented" id="scroll-seg" role="group" aria-labelledby="scroll-label">
+        <button type="button" data-scroll="off" data-i18n="settings.no">لا</button>
+        <button type="button" data-scroll="on" data-i18n="settings.yes">نعم</button>
+      </div>
+    </div>
+
+    <div class="setting">
+      <h3 data-i18n="settings.intro">الجولة التعريفية</h3>
+      <button id="settings-intro" class="text-btn" type="button" data-i18n="settings.replayIntro">إعادة عرض الجولة</button>
     </div>
 
     <div class="setting">

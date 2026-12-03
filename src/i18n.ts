@@ -136,6 +136,30 @@ const DICT: Record<string, Entry> = {
   "settings.selfCorrections": { ar: "احتساب التصحيح الذاتي خطأً", fr: "Compter l’auto-correction comme erreur" },
   "settings.yes": { ar: "نعم", fr: "Oui" },
   "settings.no": { ar: "لا", fr: "Non" },
+  "settings.wakeLock": { ar: "إبقاء الشاشة مضاءة أثناء التلاوة", fr: "Garder l’écran allumé pendant la récitation" },
+  "settings.autoScroll": { ar: "تمرير تلقائي مع الكلمة", fr: "Défilement automatique" },
+  "settings.intro": { ar: "الجولة التعريفية", fr: "Introduction" },
+  "settings.replayIntro": { ar: "إعادة عرض الجولة", fr: "Revoir l’introduction" },
+
+  "onboarding.welcome": { ar: "مرحبًا بك في تلاوة", fr: "Bienvenue dans Tilawa" },
+  "onboarding.micTitle": { ar: "ميكروفونك يكفي", fr: "Ton micro suffit" },
+  "onboarding.micText": {
+    ar: "اضغط على «ابدأ التلاوة» واسمح بالميكروفون. يستمع التطبيق إلى تلاوتك ويحدّد الآية والكلمة التي تقرأها.",
+    fr: "Appuie sur « Commencez à réciter » et autorise le micro. L’app écoute ta récitation et repère le verset et le mot que tu lis.",
+  },
+  "onboarding.privacyTitle": { ar: "خصوصية كاملة", fr: "Tout reste privé" },
+  "onboarding.privacyText": {
+    ar: "تتم المعالجة على هاتفك. لا يُرسَل صوتك إلى أي خادم، ولا حاجة إلى حساب.",
+    fr: "Le traitement se fait sur ton téléphone. Ta voix n’est envoyée à aucun serveur, et aucun compte n’est nécessaire.",
+  },
+  "onboarding.memoTitle": { ar: "احفظ كلمةً كلمة", fr: "Mémorise mot à mot" },
+  "onboarding.memoText": {
+    ar: "في وضع الحفظ يُخفى النص، ويظهر كل كلمة عندما تقرأها. وإن تعطّلت، أظهر الكلمة التالية بلمسة.",
+    fr: "En mode mémorisation, le texte est masqué et chaque mot apparaît quand tu le récites. Si tu bloques, révèle le mot suivant d’un geste.",
+  },
+  "onboarding.next": { ar: "التالي", fr: "Suivant" },
+  "onboarding.start": { ar: "ابدأ", fr: "Commencer" },
+  "onboarding.skip": { ar: "تخطّي", fr: "Passer" },
 };
 
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";

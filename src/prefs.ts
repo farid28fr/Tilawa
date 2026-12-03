@@ -15,6 +15,8 @@ const SIZE_KEY = "tilawa:quran-size";
 const TIER_KEY = "tilawa:model-tier";
 const SENS_KEY = "tilawa:sensitivity";
 const SELF_KEY = "tilawa:self-corrections";
+const WAKE_KEY = "tilawa:wake-lock";
+const SCROLL_KEY = "tilawa:auto-scroll";
 
 const darkQuery = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
 
@@ -97,6 +99,24 @@ export function getSelfCorrections(): boolean {
 
 export function setSelfCorrections(on: boolean) {
   try { localStorage.setItem(SELF_KEY, on ? "on" : "off"); } catch { /* quota */ }
+}
+
+/** Garder l'écran allumé pendant la récitation (Wake Lock). Activé par défaut. */
+export function getWakeLock(): boolean {
+  try { return localStorage.getItem(WAKE_KEY) !== "off"; } catch { return true; }
+}
+
+export function setWakeLock(on: boolean) {
+  try { localStorage.setItem(WAKE_KEY, on ? "on" : "off"); } catch { /* quota */ }
+}
+
+/** Faire défiler le texte pour suivre le mot récité. Activé par défaut. */
+export function getAutoScroll(): boolean {
+  try { return localStorage.getItem(SCROLL_KEY) !== "off"; } catch { return true; }
+}
+
+export function setAutoScroll(on: boolean) {
+  try { localStorage.setItem(SCROLL_KEY, on ? "on" : "off"); } catch { /* quota */ }
 }
 
 /** Au chargement : applique les préférences et suit le thème système. */

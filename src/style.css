@@ -264,6 +264,62 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
   .sheet { margin: auto; border-radius: var(--r-xl); }
 }
 
+/* Introduction de première visite : plein écran, trois étapes. */
+.onboarding {
+  width: min(100%, 560px); max-width: 560px; height: 100dvh; max-height: 100dvh;
+  margin: 0 auto; padding: 0; border: 0;
+  background: var(--surface); color: var(--on-surface);
+  font-family: inherit; overflow: hidden;
+}
+.onboarding::backdrop { background: var(--surface); }
+.onboarding-inner {
+  display: flex; flex-direction: column; height: 100%;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 24px calc(env(safe-area-inset-bottom, 0px) + 18px);
+}
+.onboarding-top { display: flex; align-items: center; justify-content: space-between; }
+.onboarding-welcome { font-size: 14px; font-weight: 500; color: var(--on-surface-variant); }
+.onboarding-slides { flex: 1; min-height: 0; display: flex; }
+.onboarding-slide {
+  display: none; flex: 1; flex-direction: column;
+  align-items: center; justify-content: center; gap: 14px; text-align: center;
+  padding: 12px 0; overflow-y: auto;
+}
+.onboarding-slide.active { display: flex; animation: onboarding-in .3s ease-out; }
+@keyframes onboarding-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.onboarding-art {
+  display: grid; place-items: center; width: 116px; height: 116px; border-radius: 50%;
+  background: var(--primary-container); color: var(--on-primary-container);
+}
+.onboarding-art svg { width: 56px; height: 56px; }
+.onboarding-slide h2 { margin: 0; font-size: 24px; font-weight: 500; }
+.onboarding-slide p {
+  margin: 0; max-width: 34ch; font-size: 16px; line-height: 1.75; color: var(--on-surface-variant);
+}
+.onboarding-dots { display: flex; justify-content: center; gap: 8px; padding: 18px 0; }
+.onboarding-dots span {
+  width: 8px; height: 8px; border-radius: 4px; background: var(--outline);
+  opacity: .4; transition: width .2s, opacity .2s, background-color .2s;
+}
+.onboarding-dots span.on { width: 22px; background: var(--primary); opacity: 1; }
+.onboarding-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.onboarding-actions .text-btn { margin: 0; padding: 12px 14px; }
+.onboarding-next {
+  padding: 13px 26px; border: 0; border-radius: var(--r-l);
+  background: var(--primary); color: var(--on-primary);
+  font-family: inherit; font-size: 16px; font-weight: 500; cursor: pointer;
+}
+.onboarding-next:active { transform: scale(.98); }
+.onboarding-next:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 380px) {
+  .onboarding-art { width: 96px; height: 96px; }
+  .onboarding-art svg { width: 48px; height: 48px; }
+  .onboarding-slide h2 { font-size: 21px; }
+  .onboarding-slide p { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-slide.active { animation: none; }
+}
+
 /* Récapitulatif de fin de séance : une ligne par erreur confirmée. */
 .recap-sheet { overflow-x: hidden; }
 .recap-count { margin: 2px 0 10px; font-size: 13px; color: var(--on-surface-variant); }

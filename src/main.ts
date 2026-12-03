@@ -7,8 +7,8 @@ import { createMushaf, type Mushaf } from "./mushaf";
 import { displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
 import { applyLang, getLang, locale, num, onLangChange, t, toggleLang } from "./i18n";
 import {
-  getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTheme,
-  initPrefs, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTheme,
+  getAutoScroll, getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTheme, getWakeLock,
+  initPrefs, setAutoScroll, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTheme, setWakeLock,
   type ModelTier, type QuranSize, type Sensitivity, type Theme,
 } from "./prefs";
 
@@ -39,6 +39,17 @@ const settingsDialog = $("settings") as unknown as HTMLDialogElement;
 const settingsClose = $("settings-close"), settingsLang = $("settings-lang");
 const themeSeg = $("theme-seg"), sizeSeg = $("size-seg");
 const tierSeg = $("tier-seg"), sensSeg = $("sens-seg"), selfSeg = $("self-seg");
+const wakeSeg = $("wake-seg"), scrollSeg = $("scroll-seg"), settingsIntro = $("settings-intro");
+
+// Introduction (première visite)
+const onboarding = $("onboarding") as unknown as HTMLDialogElement;
+const onboardingNext = $("onboarding-next"), onboardingSkip = $("onboarding-skip");
+const onboardingLang = $("onboarding-lang");
+const onboardingSlides = document.querySelectorAll<HTMLElement>("#onboarding .onboarding-slide");
+const onboardingDots = document.querySelectorAll<HTMLElement>("#onboarding .onboarding-dots span");
+
+// Conteneur qui défile (le suivi automatique y ramène le mot courant).
+const mainEl = document.querySelector("main") as HTMLElement;
 
 // Récapitulatif
 const recapDialog = $("recap") as unknown as HTMLDialogElement;
@@ -184,6 +195,7 @@ function renderVerse(surah: number, ayah: number, highlight?: number) {
   });
   paintMistakes();
   verseText.dataset.verse = `${surah}:${ayah}`;
+  autoScrollToCurrentWord();
 }
 
 function markMistake(e: any) {
@@ -984,7 +996,9 @@ function setUi(on: boolean) {
   fabIcon.setAttribute("d", on ? ICON_STOP : ICON_MIC);
   setStatus(on ? "status.listening" : "status.ready", { live: on });
   micMeter.hidden = !on;
+  if (on) void acquireWakeLock();
   if (!on) {
+    releaseWakeLock();
     setMicLevel(-100);
     // Fin de séance : on remontre tout le texte.
     mushroom?.veil(false);
@@ -1009,6 +1023,70 @@ function setFabBusy(on: boolean) {
   fab.classList.toggle("busy", on);
   if (on) fab.setAttribute("aria-busy", "true");
   else fab.removeAttribute("aria-busy");
+}
+
+// ---------- Écran allumé & suivi automatique ----------
+let wakeLock: any = null;
+
+/** Garde l'écran allumé pendant la récitation (Wake Lock), si l'option est active. */
+async function acquireWakeLock() {
+  if (!listening || !getWakeLock() || wakeLock) return;
+  const wl = (navigator as any).wakeLock;
+  if (!wl?.request) return;
+  try {
+    wakeLock = await wl.request("screen");
+    wakeLock?.addEventListener?.("release", () => { wakeLock = null; });
+  } catch {
+    wakeLock = null; // refusé ou non pris en charge : sans conséquence.
+  }
+}
+function releaseWakeLock() {
+  const lock = wakeLock;
+  wakeLock = null;
+  try { void lock?.release?.(); } catch { /* déjà libéré */ }
+}
+// Le navigateur relâche le verrou quand l'onglet part en arrière-plan : on le reprend au retour.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && listening) void acquireWakeLock();
+});
+
+let autoScrollPauseUntil = 0;
+let programmaticScrollUntil = 0;
+let autoScrollRaf = 0;
+
+/** Un geste de défilement de la personne suspend le suivi quelques secondes. */
+function pauseAutoScroll() {
+  autoScrollPauseUntil = performance.now() + 6000;
+}
+mainEl.addEventListener("wheel", pauseAutoScroll, { passive: true });
+mainEl.addEventListener("touchmove", pauseAutoScroll, { passive: true });
+// Couvre aussi la barre de défilement et le clavier, sans confondre nos propres défilements.
+mainEl.addEventListener("scroll", () => {
+  if (performance.now() < programmaticScrollUntil) return;
+  pauseAutoScroll();
+}, { passive: true });
+
+/**
+ * Ramène le mot en cours dans la zone confortable de l'écran pendant la récitation.
+ * On ne bouge que s'il en sort, et on met le suivi en pause dès que la personne
+ * fait défiler elle-même, pour ne pas lutter contre elle.
+ */
+function autoScrollToCurrentWord() {
+  if (!listening || !getAutoScroll()) return;
+  if (performance.now() < autoScrollPauseUntil) return;
+  cancelAnimationFrame(autoScrollRaf);
+  autoScrollRaf = requestAnimationFrame(() => {
+    // L'onglet Texte peut être masqué (onglet Livre/Historique ouvert).
+    if (!verseText.offsetParent) return;
+    const span = verseText.querySelector<HTMLElement>(".word.current");
+    if (!span) return;
+    const r = span.getBoundingClientRect();
+    const view = mainEl.getBoundingClientRect();
+    const band = view.height * 0.3;
+    if (r.top >= view.top + band && r.bottom <= view.bottom - band) return;
+    programmaticScrollUntil = performance.now() + 2000;
+    span.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
+  });
 }
 
 fab.addEventListener("click", async () => {
@@ -1085,6 +1163,53 @@ fab.addEventListener("click", async () => {
   }
 });
 
+// ---------- Introduction (première visite) ----------
+const ONBOARD_KEY = "tilawa:onboarded";
+let onboardStep = 0;
+
+function isOnboarded(): boolean {
+  try { return localStorage.getItem(ONBOARD_KEY) === "1"; } catch { return false; }
+}
+function markOnboarded() {
+  try { localStorage.setItem(ONBOARD_KEY, "1"); } catch { /* mode privé */ }
+}
+
+function renderOnboarding() {
+  const last = onboardingSlides.length - 1;
+  onboardingSlides.forEach((el, i) => el.classList.toggle("active", i === onboardStep));
+  onboardingDots.forEach((el, i) => el.classList.toggle("on", i === onboardStep));
+  onboardingNext.textContent = t(onboardStep >= last ? "onboarding.start" : "onboarding.next");
+  onboardingLang.textContent = getLang() === "ar" ? "FR" : "AR";
+}
+
+function openOnboarding() {
+  onboardStep = 0;
+  renderOnboarding();
+  if (!onboarding.open) onboarding.showModal();
+  onboardingNext.focus();
+}
+
+function closeOnboarding() {
+  markOnboarded();
+  if (onboarding.open) onboarding.close();
+}
+
+onboardingNext.addEventListener("click", () => {
+  if (onboardStep < onboardingSlides.length - 1) {
+    onboardStep++;
+    renderOnboarding();
+  } else {
+    closeOnboarding();
+  }
+});
+onboardingSkip.addEventListener("click", closeOnboarding);
+onboardingLang.addEventListener("click", () => {
+  toggleLang();
+  renderOnboarding();
+});
+// Fermer (bouton, « Commencer » ou Échap) vaut acceptation : on ne le remontre plus.
+onboarding.addEventListener("close", markOnboarded);
+
 // ---------- Réglages ----------
 function setPressed(container: HTMLElement, attr: string, value: string) {
   for (const b of container.querySelectorAll<HTMLButtonElement>(`[${attr}]`))
@@ -1097,6 +1222,8 @@ function syncSettingsUi() {
   setPressed(tierSeg, "data-tier", getModelTier());
   setPressed(sensSeg, "data-sens", getSensitivity());
   setPressed(selfSeg, "data-self", getSelfCorrections() ? "on" : "off");
+  setPressed(wakeSeg, "data-wake", getWakeLock() ? "on" : "off");
+  setPressed(scrollSeg, "data-scroll", getAutoScroll() ? "on" : "off");
   settingsLang.textContent = getLang() === "ar" ? "Français" : "العربية";
 }
 
@@ -1136,6 +1263,25 @@ selfSeg.addEventListener("click", (e) => {
   setSelfCorrections(b.dataset.self === "on");
   syncSettingsUi();
 });
+wakeSeg.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-wake]");
+  if (!b) return;
+  const on = b.dataset.wake === "on";
+  setWakeLock(on);
+  if (on) void acquireWakeLock();
+  else releaseWakeLock();
+  syncSettingsUi();
+});
+scrollSeg.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-scroll]");
+  if (!b) return;
+  setAutoScroll(b.dataset.scroll === "on");
+  syncSettingsUi();
+});
+settingsIntro.addEventListener("click", () => {
+  settingsDialog.close();
+  openOnboarding();
+});
 
 settingsBtn.addEventListener("click", () => {
   syncSettingsUi();
@@ -1171,6 +1317,7 @@ function refreshLang() {
   syncSettingsUi();
   renderHistory();
   renderFavorites();
+  renderOnboarding();
 }
 
 langToggle.addEventListener("click", toggleLang);
@@ -1179,6 +1326,9 @@ initPrefs();
 applyLang();
 onLangChange(refreshLang);
 refreshLang();
+
+// Première visite : on explique le micro, la confidentialité et la mémorisation.
+if (!isOnboarded()) openOnboarding();
 
 // Le livre est l'écran d'accueil : on le prépare dès le chargement.
 void ensureMushaf();
