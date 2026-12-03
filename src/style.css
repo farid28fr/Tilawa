@@ -101,7 +101,7 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
   text-decoration: underline dotted color-mix(in srgb, var(--primary) 40%, transparent);
   text-underline-offset: 6px;
 }
-.verse-text.veiled .word.current:not(.read) { color: transparent; }
+.verse-text.veiled .word.current:not(.read):not(.wrong):not(.suspected) { color: transparent; }
 /* Erreurs du détecteur : hésitation (ambre) puis confirmation (rouge, souligné). */
 .verse-text .word.suspected { background: color-mix(in srgb, var(--warning) 30%, transparent); }
 .verse-text .word.wrong {

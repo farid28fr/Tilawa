@@ -445,6 +445,8 @@ export function inkPage(lay: Layout, scale: number): { base: Canvas; inked: Canv
 /** What a take has lit, shared by every page. Times are performance.now(). */
 export interface Lights {
   said: Set<string>;
+  /** Words the reader asked to see (memorization help): kept when words are hidden again. */
+  manual: Set<string>;
   marks: Set<string>;
   lits: Set<string>;
   current: string | null;

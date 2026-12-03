@@ -122,8 +122,18 @@ const mistakes = new Map<string, Mistake>(); // clé : sourate:verset:mot (index
 
 interface VerseView { surah: number; ayah: number; spans: HTMLSpanElement[] }
 let verseView: VerseView | null = null;
-/** Mots dévoilés à la main en mémorisation (clé `surah:ayah:mot`, mot 1-based). */
-const revealedText = new Set<string>();
+
+/** Une position dans le texte : le mot est l'index de référence, 1-based. */
+interface WordPos { surah: number; ayah: number; word: number }
+const posKey = (p: WordPos) => `${p.surah}:${p.ayah}:${p.word}`;
+/** Ordre du mushaf : sourate, puis verset, puis mot. */
+function cmpPos(a: WordPos, b: WordPos): number {
+  return a.surah - b.surah || a.ayah - b.ayah || a.word - b.word;
+}
+/** Mots récités (entendus par le moteur) pendant la mémorisation. */
+const recited = new Set<string>();
+/** Mots dévoilés à la main en mémorisation (clé `surah:ayah:mot`). */
+const manual = new Set<string>();
 
 /** Applique les erreurs connues sur le verset affiché (mot par mot). */
 function paintMistakes() {
@@ -161,10 +171,11 @@ function renderVerse(surah: number, ayah: number, highlight?: number) {
   }
   verseView.spans.forEach((span, i) => {
     span.classList.toggle("current", highlight !== undefined && i + 1 === highlight);
-    span.classList.toggle(
-      "read",
-      (highlight !== undefined && i + 1 < highlight) || revealedText.has(`${surah}:${ayah}:${i + 1}`),
-    );
+    const key = `${surah}:${ayah}:${i + 1}`;
+    const read = memorizePage !== null
+      ? recited.has(key) || manual.has(key)
+      : highlight !== undefined && i + 1 < highlight;
+    span.classList.toggle("read", read);
   });
   paintMistakes();
   verseText.dataset.verse = `${surah}:${ayah}`;
@@ -174,15 +185,25 @@ function markMistake(e: any) {
   const loc = e.location;
   if (!loc) return;
   const key = `${loc.surah}:${loc.ayah}:${loc.word}`;
-  if (e.state === "suspected" || e.state === "confirmed") {
+  const on = e.state === "suspected" || e.state === "confirmed";
+  if (on) {
     mistakes.set(key, { surah: loc.surah, ayah: loc.ayah, word: loc.word, cls: e.errorClass, state: e.state });
+    // Un mot fautif ne compte pas comme récité : il reste marqué, mais pas acquis.
+    recited.delete(key);
+    if (!manual.has(key)) mushroom?.hideWord(loc.surah, loc.ayah, displayIndex(loc.surah, loc.ayah, loc.word));
   } else {
     // resolved / uncertain : on retire la marque
     mistakes.delete(key);
+    // Fausse alerte : le mot redevient acquis si le moteur l'a déjà dépassé.
+    if (!manual.has(key) && lastEnginePos && cmpPos(lastEnginePos, loc) >= 0) {
+      recited.add(key);
+      mushroom?.recite(loc.surah, loc.ayah, displayIndex(loc.surah, loc.ayah, loc.word));
+    }
   }
-  const on = e.state === "suspected" || e.state === "confirmed";
   mushroom?.mark(loc.surah, loc.ayah, Math.max(0, displayIndex(loc.surah, loc.ayah, loc.word)), on);
   paintMistakes();
+  if (memorizePage !== null) revealNext = nextHidden();
+  if (shown && shown.surah === loc.surah && shown.ayah === loc.ayah) renderVerse(shown.surah, shown.ayah, highlightFor(shown.surah, shown.ayah));
 }
 
 let reciteStateKey: string | null = null;
@@ -269,7 +290,10 @@ async function loadQuranText(): Promise<QuranText> {
 function syncBookToLastWord(book: Mushaf) {
   if (!lastWord) return;
   void book.lock(book.index(lastWord.surah, lastWord.ayah));
-  book.follow(lastWord.surah, lastWord.ayah, displayIndex(lastWord.surah, lastWord.ayah, lastWord.word));
+  const w = displayIndex(lastWord.surah, lastWord.ayah, lastWord.word);
+  // En mémorisation, le livre ne doit pas rallumer les mots avant la position atteinte.
+  if (memorizePage !== null) book.cursor(lastWord.surah, lastWord.ayah, w);
+  else book.follow(lastWord.surah, lastWord.ayah, w);
 }
 
 function ensureMushaf(): Promise<Mushaf | null> {
@@ -439,6 +463,7 @@ function syncBookUi() {
   }
   updateBookmark(page);
   rememberPage(page);
+  if (memorizePage !== null) setMemorizePage(page);
 }
 
 async function jumpTo(surah: number, ayah: number) {
@@ -482,8 +507,135 @@ interface MemorizeRange { surah: number; fromAyah: number; toAyah: number }
 let memorizePage: number | null = null;
 let memorizeRange: MemorizeRange | null = null;
 let memorizeBusy = false;
-/** Prochain mot à dévoiler (mot de référence 1-based), ou null en fin de passage. */
-let revealNext: { surah: number; ayah: number; word: number } | null = null;
+/** Dernier mot verrouillé par le moteur (mot de référence, 1-based). */
+let lastEnginePos: WordPos | null = null;
+/** Prochain mot à dévoiler à la main (mot de référence 1-based). */
+let revealNext: WordPos | null = null;
+
+function sameRange(a: MemorizeRange, b: MemorizeRange): boolean {
+  return a.surah === b.surah && a.fromAyah === b.fromAyah && a.toAyah === b.toAyah;
+}
+
+/** Le passage mémorisé est la page imprimée : un verset à cheval sur deux sourates
+ *  s'arrête à la fin de la première (le moteur ne déclare qu'une sourate). */
+function rangeForPage(book: Mushaf, page: number): MemorizeRange {
+  const { from, to } = book.verseRangeAtPage(page);
+  const last = from.surah === to.surah
+    ? to.ayah
+    : (field?.ayahs[from.surah - 1] ?? from.ayah);
+  return { surah: from.surah, fromAyah: from.ayah, toAyah: last };
+}
+
+/** Dernier mot imprimé sur la page en cours de mémorisation. */
+function pageEndPos(): WordPos | null {
+  const book = mushroom, page = memorizePage;
+  if (!book || page === null) return null;
+  const { to } = book.verseRangeAtPage(page);
+  return { surah: to.surah, ayah: to.ayah, word: Math.max(1, verseWords(to.surah, to.ayah).length) };
+}
+
+/** Parcourt les mots de `from` à `to` (inclus) dans l'ordre du mushaf. */
+function forEachPos(from: WordPos, to: WordPos, fn: (p: WordPos) => boolean | void) {
+  for (let s = from.surah; s <= to.surah; s++) {
+    const surah = ref?.surahs.find((x) => x.n === s);
+    if (!surah) continue;
+    const a0 = s === from.surah ? from.ayah : 1;
+    const a1 = s === to.surah ? to.ayah : surah.ayahs.length;
+    for (let a = a0; a <= a1; a++) {
+      const n = surah.ayahs.find((x) => x.n === a)?.w.length ?? 0;
+      if (!n) continue;
+      const w0 = s === from.surah && a === from.ayah ? Math.max(1, from.word) : 1;
+      const w1 = s === to.surah && a === to.ayah ? Math.min(n, to.word) : n;
+      for (let w = w0; w <= w1; w++) {
+        if (fn({ surah: s, ayah: a, word: w }) === false) return;
+      }
+    }
+  }
+}
+
+/** Un mot acquis : récité, dévoilé, ou signalé comme erreur (l'erreur reste visible). */
+function isVisiblePos(p: WordPos): boolean {
+  const key = posKey(p);
+  return recited.has(key) || manual.has(key) || mistakes.has(key);
+}
+
+/** Premier mot encore masqué dans le passage, en partant du début de la page.
+ *  Partir du début rattrape aussi un mot sauté par le moteur. */
+function nextHidden(): WordPos | null {
+  const r = memorizeRange, end = pageEndPos();
+  if (!r || !end) return null;
+  const start: WordPos = { surah: r.surah, ayah: r.fromAyah, word: 1 };
+  if (cmpPos(start, end) > 0) return null;
+  let found: WordPos | null = null;
+  forEachPos(start, end, (p) => {
+    if (isVisiblePos(p)) return;
+    found = p;
+    return false;
+  });
+  return found;
+}
+
+function highlightFor(surah: number, ayah: number): number | undefined {
+  return lastWord && lastWord.surah === surah && lastWord.ayah === ayah ? lastWord.word : undefined;
+}
+
+function recitePos(p: WordPos) {
+  const key = posKey(p);
+  if (recited.has(key) || manual.has(key) || mistakes.has(key)) return;
+  recited.add(key);
+  mushroom?.recite(p.surah, p.ayah, displayIndex(p.surah, p.ayah, p.word));
+}
+
+/** Recache les mots après `p` (retour en arrière), révélations manuelles comprises. */
+function rewindTo(p: WordPos) {
+  const after = (key: string) => {
+    const [s, a, w] = key.split(":").map(Number);
+    return cmpPos({ surah: s, ayah: a, word: w }, p) > 0;
+  };
+  for (const key of [...recited]) if (after(key)) recited.delete(key);
+  for (const key of [...manual]) if (after(key)) manual.delete(key);
+  mushroom?.hideAfter(p.surah, p.ayah, displayIndex(p.surah, p.ayah, p.word), true);
+}
+
+/**
+ * Le moteur a entendu `w` (et la plage `span`) : on ne dévoile que ces mots-là.
+ * Avant, tous les mots avant la position étaient révélés, ce qui montrait des
+ * mots sautés ou mal prononcés.
+ */
+function onEngineWord(w: WordPos, span?: { start: WordPos; end: WordPos }) {
+  if (memorizePage === null) return;
+  const prev = lastEnginePos;
+  lastEnginePos = { surah: w.surah, ayah: w.ayah, word: w.word };
+  // Retour en arrière : recacher ce qui a été dévoilé après la nouvelle position.
+  if (prev && cmpPos(w, prev) < 0) rewindTo(lastEnginePos);
+  if (span) forEachPos(span.start, span.end, (p) => { recitePos(p); });
+  else recitePos(lastEnginePos);
+  revealNext = nextHidden();
+}
+
+/** La page tournée en cours de mémorisation devient le nouveau passage. */
+function setMemorizePage(page: number) {
+  if (memorizePage === null) return;
+  const book = mushroom;
+  if (!book) return;
+  const p = Math.max(1, Math.min(book.pageCount, page));
+  const range = rangeForPage(book, p);
+  const changed = memorizePage !== p || !memorizeRange || !sameRange(memorizeRange, range);
+  memorizePage = p;
+  memorizeRange = range;
+  if (!changed) return;
+  if (listening) {
+    // En pleine séance, le dévoilement suit le moteur sur la nouvelle page.
+    revealNext = nextHidden() ?? { surah: range.surah, ayah: range.fromAyah, word: 1 };
+  } else {
+    // Page choisie avant de commencer : on repart de son premier mot.
+    recited.clear();
+    manual.clear();
+    lastEnginePos = null;
+    revealNext = { surah: range.surah, ayah: range.fromAyah, word: 1 };
+  }
+  syncMemorizeUi();
+}
 
 /** Les boutons d'aide n'apparaissent que pendant une récitation en mémorisation. */
 function syncRevealUi() {
@@ -522,7 +674,9 @@ async function toggleMemorize() {
     memorizePage = null;
     memorizeRange = null;
     revealNext = null;
-    revealedText.clear();
+    lastEnginePos = null;
+    recited.clear();
+    manual.clear();
     syncMemorizeUi();
     toast(t("memorize.off"));
     return;
@@ -532,39 +686,22 @@ async function toggleMemorize() {
     const book = await ensureMushaf();
     if (!book) return;
     const page = book.currentPage();
-    const { from, to } = book.verseRangeAtPage(page);
-    const last = from.surah === to.surah
-      ? to.ayah
-      : (field?.ayahs[from.surah - 1] ?? from.ayah);
+    const range = rangeForPage(book, page);
     memorizePage = page;
-    memorizeRange = { surah: from.surah, fromAyah: from.ayah, toAyah: last };
-    revealedText.clear();
-    revealNext = { surah: from.surah, ayah: from.ayah, word: 1 };
+    memorizeRange = range;
+    recited.clear();
+    manual.clear();
+    lastEnginePos = null;
+    revealNext = { surah: range.surah, ayah: range.fromAyah, word: 1 };
     syncMemorizeUi();
     toast(t("memorize.hidden"));
-    void book.lock(book.index(from.surah, from.ayah));
+    void book.lock(book.index(range.surah, range.fromAyah));
   } finally {
     memorizeBusy = false;
   }
 }
 
 bookMemorize.addEventListener("click", () => void toggleMemorize());
-
-/** Vrai si la position `a` est strictement après `b` dans le texte. */
-function isAfter(
-  a: { surah: number; ayah: number; word: number },
-  b: { surah: number; ayah: number; word: number },
-): boolean {
-  const ai = mushroom?.index(a.surah, a.ayah) ?? 0;
-  const bi = mushroom?.index(b.surah, b.ayah) ?? 0;
-  return ai > bi || (ai === bi && a.word > b.word);
-}
-
-/** Le moteur avance : le prochain mot à dévoiler suit, sans jamais reculer. */
-function syncRevealToEngine(w: { surah: number; ayah: number; word: number }) {
-  if (memorizePage === null) return;
-  if (!revealNext || isAfter(w, revealNext)) revealNext = { surah: w.surah, ayah: w.ayah, word: w.word };
-}
 
 /** Dévoile un mot à la fois quand le récitateur est bloqué. */
 function revealNextWord() {
@@ -574,29 +711,20 @@ function revealNextWord() {
     toast(t("memorize.revealEnd"));
     return;
   }
-  const { surah, ayah, word } = revealNext;
-  const words = verseWords(surah, ayah);
+  const p = revealNext;
+  const words = verseWords(p.surah, p.ayah);
   if (!words.length) {
     // La référence peut encore charger : on réessaie une fois prête.
     if (!ref) void refReady.then(() => { if (ref) revealNextWord(); });
     return;
   }
-  // Le livre montre le mot comme s'il avait été récité.
-  book.reveal(surah, ayah, displayIndex(surah, ayah, word));
-  // Le texte garde la trace du mot dévoilé pour les rendus suivants.
-  revealedText.add(`${surah}:${ayah}:${word}`);
-  if (!shown || shown.surah !== surah || shown.ayah !== ayah) {
-    showVerse(surah, ayah, false);
-  } else if (verseView && verseView.surah === surah && verseView.ayah === ayah) {
-    verseView.spans[word - 1]?.classList.add("read");
-  }
-  // Mot suivant, ou verset suivant dans la limite de la page.
-  if (word < words.length) {
-    revealNext = { surah, ayah, word: word + 1 };
-  } else {
-    const r = memorizeRange;
-    revealNext = r && r.surah === surah && ayah < r.toAyah ? { surah, ayah: ayah + 1, word: 1 } : null;
-  }
+  // Le livre montre le mot comme s'il avait été récité, mais il reste « manuel ».
+  manual.add(posKey(p));
+  book.reveal(p.surah, p.ayah, displayIndex(p.surah, p.ayah, p.word));
+  if (!shown || shown.surah !== p.surah || shown.ayah !== p.ayah) showVerse(p.surah, p.ayah, false);
+  else renderVerse(p.surah, p.ayah, highlightFor(p.surah, p.ayah));
+  // Mot suivant encore masqué, y compris au changement de verset.
+  revealNext = nextHidden();
 }
 
 bookReveal.addEventListener("click", revealNextWord);
@@ -620,7 +748,9 @@ function followBook(e: any) {
   const w = e.observed?.[0]?.word;
   if (e.state === "locked" && w) {
     void book.lock(book.index(w.surah, w.ayah));
-    book.follow(w.surah, w.ayah, displayIndex(w.surah, w.ayah, w.word));
+    const wi = displayIndex(w.surah, w.ayah, w.word);
+    if (memorizePage !== null) book.cursor(w.surah, w.ayah, wi);
+    else book.follow(w.surah, w.ayah, wi);
   } else {
     book.search((e.observed ?? []).map((o: any) => book.index(o.word.surah, o.word.ayah)));
   }
@@ -771,16 +901,17 @@ function onEvent(e: any) {
     return;
   }
   if (e.type !== "position") return;
-  const w = e.observed?.[0]?.word;
+  const cand = e.observed?.[0];
+  const w = cand?.word;
   if (e.state === "locked" && w) {
     const key = `${w.surah}:${w.ayah}`;
     lastWord = w;
     sessionHadLock = true;
+    onEngineWord(w, cand?.span);
     if (key !== current) { current = key; showVerse(w.surah, w.ayah); }
     renderVerse(w.surah, w.ayah, w.word);
     setReciteStatus(null);
     updateMemorizeProgress(w);
-    syncRevealToEngine(w);
   } else {
     setReciteStatus(STATE_KEYS[e.state] ?? null);
     // Avant le premier verrouillage, on montre déjà le verset attendu, sans surlignage.
@@ -839,7 +970,9 @@ function setUi(on: boolean) {
     // Fin de séance : on remontre tout le texte.
     mushroom?.veil(false);
     verseText.classList.remove("veiled");
-    revealedText.clear();
+    recited.clear();
+    manual.clear();
+    lastEnginePos = null;
   }
   bookMemorize.toggleAttribute("disabled", on);
   syncRevealUi();
@@ -882,9 +1015,13 @@ fab.addEventListener("click", async () => {
       setReciteProgress(0);
       if (memorizeRange) {
         const book = await ensureMushaf();
+        // Nouvelle séance : on repart d'une page vierge (aucun mot allumé, aucune marque).
+        book?.survey();
         if (book) void book.lock(book.index(memorizeRange.surah, memorizeRange.fromAyah));
-        // Nouvelle séance : le dévoilement manuel repart du début du passage.
-        revealedText.clear();
+        // Le dévoilement repart du début du passage.
+        recited.clear();
+        manual.clear();
+        lastEnginePos = null;
         revealNext = { surah: memorizeRange.surah, ayah: memorizeRange.fromAyah, word: 1 };
         // Récitation à l'aveugle : le texte se dévoile mot à mot.
         verseText.classList.add("veiled");

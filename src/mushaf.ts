@@ -49,8 +49,16 @@ export interface Mushaf {
   lit(indexes: number[]): void;
   /** The reciter is on this word (0-based display word); the words before it in the take are said. */
   follow(surah: number, ayah: number, word: number): void;
+  /** The reciter is on this word: move the cursor only, without marking earlier words as said. */
+  cursor(surah: number, ayah: number, word: number): void;
+  /** A word the engine has heard: light it (memorization reveals only words it actually heard). */
+  recite(surah: number, ayah: number, word: number): void;
   /** Memorization help: show this word (0-based display word) before it is recited. */
   reveal(surah: number, ayah: number, word: number): void;
+  /** Hide this word again (an error): a manual reveal is kept. */
+  hideWord(surah: number, ayah: number, word: number): void;
+  /** Going back: hide every word after this one; `all` also drops manual reveals. */
+  hideAfter(surah: number, ayah: number, word: number, all?: boolean): void;
   /** A confirmed mistake on this word, or (on = false) one taken back. */
   mark(surah: number, ayah: number, word: number, on: boolean): void;
   /** The whole text, from the engine's display text. */
@@ -152,7 +160,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   };
 
   // ------------------------------------------------------------------------------------------- Pages as textures
-  const lights: Lights = { said: new Set(), marks: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null, veil: false };
+  const lights: Lights = { said: new Set(), manual: new Set(), marks: new Set(), lits: new Set(), current: null, from: null, since: 0, glows: new Map(), hover: null, veil: false };
   let version = 0; // bumps whenever the lights change
   type Art = { art: PageArt; tex: WebGLTexture | null; drawn: number; moving: boolean; used: number };
   const arts = new Map<string, Art>();
@@ -664,7 +672,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   // ------------------------------------------------------------------------------------------- The take's lights
   const bump = () => { version++; wake(); };
   function clear() {
-    lights.said.clear(); lights.marks.clear(); lights.lits.clear(); lights.glows.clear();
+    lights.said.clear(); lights.manual.clear(); lights.marks.clear(); lights.lits.clear(); lights.glows.clear();
     lights.current = lights.from = null;
     bump();
   }
@@ -716,7 +724,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     progress() { wake(); },
     lit(indexes) {
       mode = "rest"; overview = false;
-      lights.said.clear(); lights.current = lights.from = null;
+      lights.said.clear(); lights.manual.clear(); lights.current = lights.from = null;
       for (const i of indexes) { const [s, a] = ref(i); lights.lits.add(`${s}:${a}`); }
       bump();
       if (indexes.length) void show(indexes[0]);
@@ -730,10 +738,40 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       if (k !== lights.current) { lights.from = lights.current; lights.current = k; lights.since = performance.now(); }
       bump();
     },
+    cursor(s, a, w) {
+      const i = index(s, a), p = pageOf(i);
+      if (norm(p) !== at || focus !== (p % 2 ? "r" : "l")) void show(i);
+      const k = `${s}:${a}:${w}`;
+      if (k !== lights.current) { lights.from = lights.current; lights.current = k; lights.since = performance.now(); }
+      bump();
+    },
+    recite(s, a, w) {
+      lights.said.add(`${s}:${a}:${w}`);
+      bump();
+    },
     reveal(s, a, w) {
       const i = index(s, a), p = pageOf(i);
       if (norm(p) !== at || focus !== (p % 2 ? "r" : "l")) void show(i);
-      lights.said.add(`${s}:${a}:${w}`);
+      const k = `${s}:${a}:${w}`;
+      lights.said.add(k);
+      lights.manual.add(k);
+      bump();
+    },
+    hideWord(s, a, w) {
+      const k = `${s}:${a}:${w}`;
+      if (!lights.manual.has(k)) lights.said.delete(k);
+      bump();
+    },
+    hideAfter(s, a, w, all = false) {
+      const ti = index(s, a);
+      for (const k of [...lights.said]) {
+        const [ks, ka, kw] = k.split(":");
+        const ki = index(Number(ks), Number(ka));
+        if (ki < ti || (ki === ti && Number(kw) <= w)) continue;
+        if (!all && lights.manual.has(k)) continue;
+        lights.said.delete(k);
+        if (all) lights.manual.delete(k);
+      }
       bump();
     },
     mark(s, a, w, on) {
