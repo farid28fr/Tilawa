@@ -48,6 +48,10 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 }
 .chip.tonal { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
 .chip.live { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+/* Indicateur d'état : un point le distingue du bouton de langue, et il disparaît au repos. */
+#status-chip { display: inline-flex; align-items: center; gap: 6px; }
+#status-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .65; }
+#status-chip[hidden] { display: none; }
 .lang-toggle {
   background: none; border-color: var(--primary); color: var(--primary);
   cursor: pointer; font-family: inherit; letter-spacing: .02em;

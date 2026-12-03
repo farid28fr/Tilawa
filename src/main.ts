@@ -67,6 +67,8 @@ type StatusKey = "status.ready" | "status.listening" | "status.loading" | "statu
 let statusState: { key: StatusKey; pct?: number; live?: boolean } = { key: "status.ready" };
 function renderStatus() {
   const { key, pct, live } = statusState;
+  // Au repos, l'indicateur n'apprend rien : on ne le montre que s'il informe.
+  statusChip.hidden = key === "status.ready";
   statusChip.textContent = key === "status.loadingPct"
     ? t(key, { pct: num(Math.round(pct ?? 0)) })
     : t(key);
