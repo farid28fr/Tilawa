@@ -97,6 +97,8 @@ const DICT: Record<string, Entry> = {
   "memorize.range": { ar: "{surah} · من الآية {from} إلى {to}", fr: "{surah} · versets {from}–{to}" },
   "memorize.off": { ar: "تم إيقاف وضع الحفظ", fr: "Mode mémorisation désactivé" },
   "memorize.hidden": { ar: "سيُخفى النص أثناء التلاوة، ويظهر كلمةً كلمة.", fr: "Le texte sera masqué pendant la récitation, et se dévoilera mot à mot." },
+  "memorize.reveal": { ar: "أظهر الكلمة التالية", fr: "Révéler le mot suivant" },
+  "memorize.revealEnd": { ar: "انتهى المقطع", fr: "Fin du passage" },
 
   "err.denied": { ar: "تم رفض الميكروفون: اسمح به من إعدادات المتصفح.", fr: "Micro refusé : autorise-le dans les réglages du navigateur." },
   "err.insecure": { ar: "الميكروفون يتطلب HTTPS أو localhost.", fr: "Le micro demande HTTPS ou localhost." },

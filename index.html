@@ -66,6 +66,7 @@
         <div id="recite-range" class="recite-range" hidden></div>
         <div id="recite-progress" class="recite-progress" hidden><div id="recite-progress-fill"></div></div>
         <p id="memorize-note" class="hint" data-i18n="memorize.hidden" hidden>سيُخفى النص أثناء التلاوة، ويظهر كلمةً كلمة.</p>
+        <button id="reveal-word" class="text-btn reveal-word" type="button" data-i18n="memorize.reveal" hidden>أظهر الكلمة التالية</button>
         <div id="recite-place" class="recite-place" hidden></div>
       </article>
     </section>
@@ -89,6 +90,9 @@
           <button id="book-bookmark" class="icon-btn bookmark" type="button" data-i18n-aria="book.bookmark" aria-label="علامة الصفحة">☆</button>
           <button id="book-memorize" class="icon-btn memorize-btn" type="button" data-i18n-aria="memorize.toggle" aria-label="تلاوة هذه الصفحة" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-13a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+          </button>
+          <button id="book-reveal" class="icon-btn reveal-btn" type="button" data-i18n-aria="memorize.reveal" aria-label="أظهر الكلمة التالية" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5C21.27 7.61 17 4.5 12 4.5zm0 12a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
           </button>
         </div>
       </div>

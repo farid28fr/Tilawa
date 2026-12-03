@@ -97,7 +97,7 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
   text-decoration: underline dotted color-mix(in srgb, var(--primary) 40%, transparent);
   text-underline-offset: 6px;
 }
-.verse-text.veiled .word.current { color: transparent; }
+.verse-text.veiled .word.current:not(.read) { color: transparent; }
 /* Erreurs du détecteur : hésitation (ambre) puis confirmation (rouge, souligné). */
 .verse-text .word.suspected { background: color-mix(in srgb, var(--warning) 30%, transparent); }
 .verse-text .word.wrong {
@@ -208,6 +208,8 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 .bookmark { font-size: 18px; line-height: 1; }
 .bookmark[aria-pressed="true"] { color: var(--primary); }
 .memorize-btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.reveal-btn { color: var(--primary); }
+.reveal-btn[hidden], .reveal-word[hidden] { display: none; }
 
 /* Jauge de niveau du micro, au-dessus du bouton d'écoute. */
 .mic-meter {

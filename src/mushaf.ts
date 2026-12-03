@@ -49,6 +49,8 @@ export interface Mushaf {
   lit(indexes: number[]): void;
   /** The reciter is on this word (0-based display word); the words before it in the take are said. */
   follow(surah: number, ayah: number, word: number): void;
+  /** Memorization help: show this word (0-based display word) before it is recited. */
+  reveal(surah: number, ayah: number, word: number): void;
   /** A confirmed mistake on this word, or (on = false) one taken back. */
   mark(surah: number, ayah: number, word: number, on: boolean): void;
   /** The whole text, from the engine's display text. */
@@ -726,6 +728,12 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       for (let j = 0; j < w; j++) lights.said.add(`${s}:${a}:${j}`);
       const k = `${s}:${a}:${w}`;
       if (k !== lights.current) { lights.from = lights.current; lights.current = k; lights.since = performance.now(); }
+      bump();
+    },
+    reveal(s, a, w) {
+      const i = index(s, a), p = pageOf(i);
+      if (norm(p) !== at || focus !== (p % 2 ? "r" : "l")) void show(i);
+      lights.said.add(`${s}:${a}:${w}`);
       bump();
     },
     mark(s, a, w, on) {
