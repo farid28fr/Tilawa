@@ -17,6 +17,7 @@ const SENS_KEY = "tilawa:sensitivity";
 const SELF_KEY = "tilawa:self-corrections";
 const WAKE_KEY = "tilawa:wake-lock";
 const SCROLL_KEY = "tilawa:auto-scroll";
+const TARAWIH_KEY = "tilawa:tarawih";
 
 const darkQuery = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
 
@@ -117,6 +118,15 @@ export function getAutoScroll(): boolean {
 
 export function setAutoScroll(on: boolean) {
   try { localStorage.setItem(SCROLL_KEY, on ? "on" : "off"); } catch { /* quota */ }
+}
+
+/** Mode Salât Tarawih : ignorer Al-Fâtiha récitée à chaque rak'ah. Désactivé par défaut. */
+export function getTarawih(): boolean {
+  try { return localStorage.getItem(TARAWIH_KEY) === "on"; } catch { return false; }
+}
+
+export function setTarawih(on: boolean) {
+  try { localStorage.setItem(TARAWIH_KEY, on ? "on" : "off"); } catch { /* quota */ }
 }
 
 /** Au chargement : applique les préférences et suit le thème système. */

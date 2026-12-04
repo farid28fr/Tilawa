@@ -7,8 +7,8 @@ import { createMushaf, type Mushaf } from "./mushaf";
 import { displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
 import { applyLang, getLang, locale, num, onLangChange, t, toggleLang } from "./i18n";
 import {
-  getAutoScroll, getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTheme, getWakeLock,
-  initPrefs, setAutoScroll, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTheme, setWakeLock,
+  getAutoScroll, getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTarawih, getTheme, getWakeLock,
+  initPrefs, setAutoScroll, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTarawih, setTheme, setWakeLock,
   type ModelTier, type QuranSize, type Sensitivity, type Theme,
 } from "./prefs";
 
@@ -39,7 +39,7 @@ const settingsDialog = $("settings") as unknown as HTMLDialogElement;
 const settingsClose = $("settings-close"), settingsLang = $("settings-lang");
 const themeSeg = $("theme-seg"), sizeSeg = $("size-seg");
 const tierSeg = $("tier-seg"), sensSeg = $("sens-seg"), selfSeg = $("self-seg");
-const wakeSeg = $("wake-seg"), scrollSeg = $("scroll-seg"), settingsIntro = $("settings-intro");
+const wakeSeg = $("wake-seg"), scrollSeg = $("scroll-seg"), tarawihSeg = $("tarawih-seg"), settingsIntro = $("settings-intro");
 
 // Introduction (première visite)
 const onboarding = $("onboarding") as unknown as HTMLDialogElement;
@@ -201,6 +201,9 @@ function renderVerse(surah: number, ayah: number, highlight?: number) {
 function markMistake(e: any) {
   const loc = e.location;
   if (!loc) return;
+  // Mode tarawih : les erreurs d'Al-Fâtiha (récitée à chaque rak'ah) ne concernent
+  // pas le passage en cours. On les ignore tant que le livre n'est pas sur sa page.
+  if (ignoringFatiha() && (fatihaActive || loc.surah === 1)) return;
   const key = `${loc.surah}:${loc.ayah}:${loc.word}`;
   const on = e.state === "suspected" || e.state === "confirmed";
   if (on) {
@@ -956,6 +959,23 @@ const STATE_KEYS: Record<string, string> = {
 };
 let current = "";
 let sessionHadLock = false;
+/** Mode tarawih : Al-Fâtiha est en cours et doit être ignorée jusqu'au retour du passage. */
+let fatihaActive = false;
+
+/** Vrai si le livre est déjà ouvert sur la page d'Al-Fâtiha : on la suit alors normalement. */
+function onFatihaPage(): boolean {
+  const book = mushroom;
+  if (!book) return lastWord?.surah === 1;
+  // La dernière position réelle prime : sur une double page 1–2, `currentPage()` vaut 1
+  // même quand on lit la page 2.
+  const page = lastWord ? book.pageOfAyah(lastWord.surah, lastWord.ayah) : book.currentPage();
+  return page === book.pageOfAyah(1, 1);
+}
+
+/** Vrai si le mode tarawih demande d'ignorer Al-Fâtiha (livre ailleurs qu'en page 1). */
+function ignoringFatiha(): boolean {
+  return getTarawih() && !onFatihaPage();
+}
 
 function onEvent(e: any) {
   if (e.type === "checker") {
@@ -965,6 +985,23 @@ function onEvent(e: any) {
   if (e.type !== "position") return;
   const cand = e.observed?.[0];
   const w = cand?.word;
+
+  // En tarawih, Al-Fâtiha est récitée à chaque rak'ah : on ne quitte pas le passage.
+  // On ignore ses événements et on attend une preuve claire d'un autre passage.
+  if (ignoringFatiha()) {
+    const seen = w?.surah;
+    if (seen === 1 || (seen === undefined && e.expected?.surah === 1)) {
+      fatihaActive = true;
+      return;
+    }
+    if (seen === undefined) {
+      // Transition (hésitation, perte) : on garde la page tant qu'Al-Fâtiha n'est pas finie.
+      if (fatihaActive) return;
+    } else {
+      fatihaActive = false;
+    }
+  }
+
   if (e.state === "locked" && w) {
     const key = `${w.surah}:${w.ayah}`;
     lastWord = w;
@@ -1052,6 +1089,7 @@ function setUi(on: boolean) {
     manual.clear();
     lastEnginePos = null;
     autoTurnedFrom = null;
+    fatihaActive = false;
   }
   bookMemorize.toggleAttribute("disabled", on);
   syncRevealUi();
@@ -1144,6 +1182,7 @@ fab.addEventListener("click", async () => {
       await mic?.stop();
       const found = session?.mistakes?.() ?? [];
       session = null; mic = null; current = "";
+      fatihaActive = false;
       setReciteStatus(null);
       mushroom?.reading(false);
       mushroom?.survey();
@@ -1164,6 +1203,7 @@ fab.addEventListener("click", async () => {
       session.subscribe(onEvent);
       current = "";
       sessionHadLock = false;
+      fatihaActive = false;
       mistakes.clear();
       paintMistakes();
       setReciteProgress(0);
@@ -1270,6 +1310,7 @@ function syncSettingsUi() {
   setPressed(selfSeg, "data-self", getSelfCorrections() ? "on" : "off");
   setPressed(wakeSeg, "data-wake", getWakeLock() ? "on" : "off");
   setPressed(scrollSeg, "data-scroll", getAutoScroll() ? "on" : "off");
+  setPressed(tarawihSeg, "data-tarawih", getTarawih() ? "on" : "off");
   settingsLang.textContent = getLang() === "ar" ? "Français" : "العربية";
 }
 
@@ -1322,6 +1363,13 @@ scrollSeg.addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-scroll]");
   if (!b) return;
   setAutoScroll(b.dataset.scroll === "on");
+  syncSettingsUi();
+});
+tarawihSeg.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-tarawih]");
+  if (!b) return;
+  setTarawih(b.dataset.tarawih === "on");
+  if (!getTarawih()) fatihaActive = false;
   syncSettingsUi();
 });
 settingsIntro.addEventListener("click", () => {
