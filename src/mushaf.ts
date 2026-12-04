@@ -541,7 +541,9 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     const r = root.getBoundingClientRect();
     W = r.width; H = r.height; // the stage's box: the book sits in it
     if (!W || !H) return;
-    wide = W >= 620 && W > H * 0.9;
+    // Deux pages seulement si la scène est assez large ET assez haute : en portrait
+    // ou sur un téléphone en paysage, une seule page (plus grande) se lit mieux.
+    wide = W >= 620 && H >= 340 && W > H * 1.15;
     pw = Math.floor(wide ? Math.min((W - 90) / 2, (H - 90) * RATIO) : Math.min(W - 34, (H - 50) * RATIO));
     ph = Math.round(pw / RATIO);
     book.pw = pw; book.ph = ph;

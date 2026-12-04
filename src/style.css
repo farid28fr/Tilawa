@@ -335,3 +335,27 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 .recap-ref { flex: none; max-width: 100%; font-size: 12px; color: var(--on-surface-variant); }
 .recap-diff { font-size: 13px; line-height: 1.6; color: var(--on-surface-variant); overflow-wrap: anywhere; }
 .recap-diff b { font-weight: 500; color: var(--on-surface); }
+
+/* ---------- Tablettes et grands écrans ----------
+   La colonne s'élargit pour que le livre occupe l'écran, tandis que les vues de
+   texte gardent une largeur de lecture confortable. En paysage, le livre montre
+   la double page (voir `wide` dans mushaf.ts). */
+@media (min-width: 720px) {
+  body { max-width: 820px; }
+  #view-listen, #view-favorites, #view-history { max-width: 640px; margin-inline: auto; }
+  .book-bar { max-width: 820px; margin-inline: auto; }
+  .nav-bar { max-width: 720px; }
+}
+/* Le livre prend la hauteur laissée par les barres : c'est elle qui limite sa taille.
+   On garde une hauteur minimale raisonnable pour les fenêtres basses. */
+@media (min-width: 720px) and (min-height: 600px) {
+  /* -260 laisse le bouton « Commencez à réciter » sous le livre, sans le recouvrir. */
+  .mushaf-stage { height: clamp(360px, calc(100svh - 260px), 900px); }
+}
+@media (min-width: 1000px), (orientation: landscape) and (min-height: 600px) {
+  body { max-width: 1180px; }
+}
+/* La vue Livre n'a pas de bouton flottant : on lui rend l'espace du bas. */
+main:has(#view-mushaf.active) {
+  padding-bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
+}
