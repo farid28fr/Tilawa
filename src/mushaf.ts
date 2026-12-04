@@ -37,6 +37,10 @@ export interface Mushaf {
   verseAtPage(page: number): { surah: number; ayah: number };
   /** The ayahs printed on a page, first and last. */
   verseRangeAtPage(page: number): { from: { surah: number; ayah: number }; to: { surah: number; ayah: number } };
+  /** The page an ayah is printed on (1-based). */
+  pageOfAyah(surah: number, ayah: number): number;
+  /** Pages in view, in reading order (one on a phone, two on a wide stage). */
+  visiblePages(): number[];
   /** At rest: clears what a take lit. */
   survey(): void;
   /** Searching: turns toward the first (best) candidate. Call as candidates arrive. */
@@ -701,6 +705,8 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       const [ts, ta] = ref(Math.max(pageStart[page - 1], pageStart[page] - 1));
       return { from: { surah: fs, ayah: fa }, to: { surah: ts, ayah: ta } };
     },
+    pageOfAyah(s, a) { return pageOf(index(s, a)); },
+    visiblePages() { return wide ? [at, at + 1] : [focus === "l" ? at + 1 : at]; },
     survey() { mode = "rest"; overview = false; clear(); },
     search(candidates) {
       if (mode === "lock") clear();

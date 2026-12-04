@@ -264,6 +264,8 @@ let bookPromise: Promise<Mushaf | null> | null = null;
 let bookError = false;
 let quranText: QuranText | null = null;
 let lastWord: { surah: number; ayah: number; word: number } | null = null;
+/** Page quittée par le tour automatique de fin de page (voir `followBook`). */
+let autoTurnedFrom: number | null = null;
 
 /** Métadonnées des sourates (noms arabes, nombre de versets) pour la barre du livre. */
 interface Field { names: string[]; namesAr: string[]; ayahs: number[] }
@@ -445,6 +447,7 @@ function renderFavorites() {
       const book = await ensureMushaf();
       suppressFollow = false;
       if (!book) return;
+      autoTurnedFrom = null;
       const { surah, ayah } = book.verseAtPage(page);
       void book.lock(book.index(surah, ayah)).then(() => syncBookUi());
     };
@@ -486,6 +489,7 @@ function syncBookUi() {
 async function jumpTo(surah: number, ayah: number) {
   const book = await ensureMushaf();
   if (!book) return;
+  autoTurnedFrom = null;
   // On ne bloque pas sur l'animation : `onTurn` remettra la barre à jour à l'arrivée.
   void book.lock(book.index(surah, ayah)).then(() => syncBookUi());
   syncBookUi();
@@ -756,6 +760,31 @@ function updateMemorizeProgress(w: { surah: number; ayah: number }) {
   setReciteProgress(end > start ? (cur - start + 1) / (end - start + 1) : 1);
 }
 
+/** Dernier mot imprimé sur une page (référence 1-based), ou null si le texte n'est pas prêt. */
+function lastWordOfPage(book: Mushaf, page: number): WordPos | null {
+  const { to } = book.verseRangeAtPage(page);
+  const n = verseWords(to.surah, to.ayah).length;
+  return n ? { surah: to.surah, ayah: to.ayah, word: n } : null;
+}
+
+/**
+ * À la fin de la page visible, tourne tout de suite vers la suivante : le récitateur
+ * n'a pas à prononcer un mot qu'il ne voit pas encore (surtout en mémorisation).
+ * Renvoie la page quittée, ou null si elle n'est pas terminée / si la suivante est déjà visible.
+ */
+function autoTurnPage(book: Mushaf, w: WordPos): number | null {
+  const page = book.pageOfAyah(w.surah, w.ayah);
+  const visible = book.visiblePages();
+  // Sur un grand écran, la page suivante est déjà sous les yeux : inutile de tourner.
+  if (visible[visible.length - 1] !== page) return null;
+  if (page >= book.pageCount) return null;
+  const end = lastWordOfPage(book, page);
+  if (!end || cmpPos(w, end) < 0) return null;
+  const next = book.verseAtPage(page + 1);
+  void book.lock(book.index(next.surah, next.ayah)).then(syncBookUi);
+  return page;
+}
+
 function followBook(e: any) {
   const book = mushroom;
   if (!book) return;
@@ -764,12 +793,24 @@ function followBook(e: any) {
   if (!mushafStage.offsetParent) return;
   const w = e.observed?.[0]?.word;
   if (e.state === "locked" && w) {
+    const page = book.pageOfAyah(w.surah, w.ayah);
+    // On vient de tourner : le moteur peut encore répéter la page quittée, on l'ignore
+    // pour ne pas la ramener en arrière. Dès qu'il avance (ou recule), on le suit.
+    if (autoTurnedFrom !== null) {
+      if (page === autoTurnedFrom) return;
+      autoTurnedFrom = null;
+    }
     void book.lock(book.index(w.surah, w.ayah));
     const wi = displayIndex(w.surah, w.ayah, w.word);
     if (memorizePage !== null) book.cursor(w.surah, w.ayah, wi);
     else book.follow(w.surah, w.ayah, wi);
+    autoTurnedFrom = autoTurnPage(book, w);
   } else {
-    book.search((e.observed ?? []).map((o: any) => book.index(o.word.surah, o.word.ayah)));
+    // Pendant une hésitation, on ne revient pas sur la page qu'on vient de quitter.
+    const cands: any[] = e.observed ?? [];
+    const stay = autoTurnedFrom !== null && cands.length > 0 &&
+      cands.every((o) => book.pageOfAyah(o.word.surah, o.word.ayah) === autoTurnedFrom);
+    if (!stay) book.search(cands.map((o) => book.index(o.word.surah, o.word.ayah)));
   }
 }
 
@@ -1006,6 +1047,7 @@ function setUi(on: boolean) {
     recited.clear();
     manual.clear();
     lastEnginePos = null;
+    autoTurnedFrom = null;
   }
   bookMemorize.toggleAttribute("disabled", on);
   syncRevealUi();
