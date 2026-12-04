@@ -289,7 +289,11 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     const k = lights.current;
     if (!k) return null;
     const [s, a] = k.split(":").map(Number);
-    return arts.get(keyOf(pageOf(index(s, a)), false))?.art.lay.words.get(k) ?? null;
+    const p = pageOf(index(s, a));
+    // La page nette peut arriver une frame ou deux après le tournage : l'esquisse a
+    // les mêmes coordonnées, et la caméra vise ainsi la bonne ligne dès le début.
+    return arts.get(keyOf(p, false))?.art.lay.words.get(k)
+      ?? arts.get(keyOf(p, true))?.art.lay.words.get(k) ?? null;
   };
   let pan: { base: number; dx: number } | null = null;
   let pointer: { x: number; y: number } | null = null;

@@ -780,8 +780,12 @@ function autoTurnPage(book: Mushaf, w: WordPos): number | null {
   if (page >= book.pageCount) return null;
   const end = lastWordOfPage(book, page);
   if (!end || cmpPos(w, end) < 0) return null;
+  // Le mot de fin reste marqué comme récité, même si le curseur le quitte.
+  book.recite(w.surah, w.ayah, displayIndex(w.surah, w.ayah, w.word));
   const next = book.verseAtPage(page + 1);
   void book.lock(book.index(next.surah, next.ayah)).then(syncBookUi);
+  // La caméra repart du haut de la nouvelle page, pas de la fin de la précédente.
+  book.cursor(next.surah, next.ayah, displayIndex(next.surah, next.ayah, 1));
   return page;
 }
 
