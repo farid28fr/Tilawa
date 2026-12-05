@@ -40,6 +40,7 @@ const settingsClose = $("settings-close"), settingsLang = $("settings-lang");
 const themeSeg = $("theme-seg"), sizeSeg = $("size-seg");
 const tierSeg = $("tier-seg"), sensSeg = $("sens-seg"), selfSeg = $("self-seg");
 const wakeSeg = $("wake-seg"), scrollSeg = $("scroll-seg"), tarawihSeg = $("tarawih-seg"), bookStyleSeg = $("book-style-seg"), settingsIntro = $("settings-intro");
+const installSetting = $("install-setting"), installBtn = $("install-btn"), installNote = $("install-note");
 
 // Introduction (première visite)
 const onboarding = $("onboarding") as unknown as HTMLDialogElement;
@@ -1446,10 +1447,82 @@ function refreshLang() {
   syncMemorizeUi();
   syncSettingsUi();
   syncChromeUi();
+  syncInstallUi();
   renderHistory();
   renderFavorites();
   renderOnboarding();
 }
+
+// ---------- Installation (PWA) ----------
+// Chrome/Android émet `beforeinstallprompt` quand l'app est installable : on le
+// garde pour lancer l'invitation native depuis les réglages. Sur iPhone, Safari
+// n'expose rien : on affiche la marche à suivre « Partager ».
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
+let installPrompt: InstallPromptEvent | null = null;
+let installDone = false;
+
+function isStandalone() {
+  return (
+    matchMedia("(display-mode: standalone)").matches ||
+    matchMedia("(display-mode: fullscreen)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+function isIOS() {
+  return (
+    /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+function isAndroid() {
+  return /android/i.test(navigator.userAgent);
+}
+
+/** Montre ou cache le réglage d'installation et adapte son libellé à la plateforme. */
+function syncInstallUi() {
+  const show = !installDone && !isStandalone() && (installPrompt !== null || isIOS() || isAndroid());
+  installSetting.hidden = !show;
+  if (!show) return;
+  if (installPrompt) {
+    installBtn.hidden = false;
+    installBtn.textContent = t("install.now");
+    installNote.textContent = t("install.androidNote");
+  } else if (isIOS()) {
+    installBtn.hidden = true;
+    installNote.textContent = t("install.iosNote");
+  } else {
+    installBtn.hidden = false;
+    installBtn.textContent = t("install.how");
+    installNote.textContent = t("install.manualNote");
+  }
+}
+
+installBtn.addEventListener("click", async () => {
+  if (installPrompt) {
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice.catch(() => null);
+    installPrompt = null;
+    if (choice?.outcome === "accepted") installDone = true;
+    syncInstallUi();
+  } else if (isIOS()) {
+    toast(t("install.iosNote"));
+  } else {
+    toast(t("install.manualNote"));
+  }
+});
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e as InstallPromptEvent;
+  syncInstallUi();
+});
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  installDone = true;
+  syncInstallUi();
+});
 
 langToggle.addEventListener("click", toggleLang);
 

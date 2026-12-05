@@ -153,6 +153,21 @@ const DICT: Record<string, Entry> = {
     ar: "يُطبَّق مباشرةً على شكل المصحف.",
     fr: "S’applique directement à l’apparence du mushaf.",
   },
+  "settings.install": { ar: "تثبيت التطبيق", fr: "Installer l’application" },
+  "install.now": { ar: "تثبيت الآن", fr: "Installer maintenant" },
+  "install.how": { ar: "كيفية التثبيت", fr: "Comment installer ?" },
+  "install.androidNote": {
+    ar: "أضف التطبيق إلى شاشتك الرئيسية للوصول إليه دون اتصال.",
+    fr: "Ajoutez l’application à votre écran d’accueil pour y accéder hors ligne.",
+  },
+  "install.iosNote": {
+    ar: "اضغط على زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية».",
+    fr: "Touchez Partager ⬆️ puis « Sur l’écran d’accueil ».",
+  },
+  "install.manualNote": {
+    ar: "افتح قائمة ⋮ في كروم ثم «تثبيت التطبيق».",
+    fr: "Ouvrez le menu ⋮ de Chrome puis « Installer l’application ».",
+  },
   "settings.intro": { ar: "الجولة التعريفية", fr: "Introduction" },
   "settings.replayIntro": { ar: "إعادة عرض الجولة", fr: "Revoir l’introduction" },
 
