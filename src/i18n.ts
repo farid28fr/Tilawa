@@ -187,6 +187,11 @@ const DICT: Record<string, Entry> = {
     ar: "في وضع الحفظ يُخفى النص، ويظهر كل كلمة عندما تقرأها. وإن تعطّلت، أظهر الكلمة التالية بلمسة.",
     fr: "En mode mémorisation, le texte est masqué et chaque mot apparaît quand tu le récites. Si tu bloques, révèle le mot suivant d’un geste.",
   },
+  "onboarding.tarawihTitle": { ar: "وضع صلاة التراويح", fr: "Mode Salât Tarawih" },
+  "onboarding.tarawihText": {
+    ar: "في رمضان، فعّل وضع صلاة التراويح من الإعدادات: يتجاهل سورة الفاتحة في كل ركعة ويُبقي المصحف على الصفحة التي تقرأها.",
+    fr: "En Ramadan, active le mode Salât Tarawih dans les réglages : il ignore Al-Fâtiha à chaque rak'ah et garde le mushaf sur la page que tu lis.",
+  },
   "onboarding.next": { ar: "التالي", fr: "Suivant" },
   "onboarding.start": { ar: "ابدأ", fr: "Commencer" },
   "onboarding.skip": { ar: "تخطّي", fr: "Passer" },
