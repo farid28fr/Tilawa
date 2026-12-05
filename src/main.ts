@@ -101,6 +101,8 @@ const goTo = (view: string) =>
   (document.querySelector(`[data-view="${view}"]`) as HTMLButtonElement).click();
 document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach((btn) => {
   btn.addEventListener("click", () => {
+    // Changer de vue ramène toujours la barre du bas, même si elle était repliée.
+    document.body.classList.remove("nav-hidden");
     document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b === btn));
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === btn.dataset.view));
     if (btn.dataset.view === "view-mushaf") {
@@ -112,6 +114,15 @@ document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach((btn) => {
       });
     }
   });
+});
+
+// Un appui dans la bande vide sous le livre replie la barre du bas ; un second la ramène.
+mainEl.addEventListener("click", (e) => {
+  if (e.target !== mainEl) return;
+  if (!document.getElementById("view-mushaf")?.classList.contains("active")) return;
+  const stage = document.getElementById("mushaf-stage");
+  if (!stage || e.clientY < stage.getBoundingClientRect().bottom) return;
+  document.body.classList.toggle("nav-hidden");
 });
 
 // ---------- Texte du mushaf (public/models/zipformer_quran.json) ----------
