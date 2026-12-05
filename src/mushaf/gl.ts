@@ -195,6 +195,7 @@ uniform int uMode;
 uniform bool uShadows, uReceive;
 uniform float uMirror, uTexel, uRange, uWorldTexel;
 uniform vec3 uL, uEye;
+uniform vec3 uCoverColor, uRibbonColor, uEdgeA, uEdgeB, uGoldColor;
 uniform vec2 uCover;
 out vec4 o;
 
@@ -253,22 +254,22 @@ void main() {
   } else if (uMode == 1) {
     // The edges of the pages: fine lines, one a leaf.
     float lines = 0.5 + 0.5 * sin(vPos.z * 7.0 + noise(vPos.xy * 0.05) * 4.0);
-    vec3 c = mix(vec3(0.93, 0.88, 0.76), vec3(0.80, 0.72, 0.55), lines * 0.45 + noise(vPos.xz * vec2(0.02, 2.0)) * 0.25);
+    vec3 c = mix(uEdgeA, uEdgeB, lines * 0.45 + noise(vPos.xz * vec2(0.02, 2.0)) * 0.25);
     o = vec4(c * light(n, sh), 1.0);
   } else if (uMode == 2) {
-    // The cover: cobalt cloth, with a gilt rule tooled near its edge.
+    // The cover: cloth, with a gilt rule tooled near its edge.
     float grain = noise(vPos.xy * 1.3) * 0.5 + noise(vPos.xy * 0.18) * 0.5;
-    vec3 c = vec3(0.07, 0.10, 0.50) * (0.85 + grain * 0.3);
+    vec3 c = uCoverColor * (0.85 + grain * 0.3);
     float edge = min(uCover.x - abs(vPos.x), uCover.y - abs(vPos.y));
     float rule = (1.0 - smoothstep(0.35, 0.9, abs(edge - 3.4))) * step(0.5, n.z);
-    c = mix(c, vec3(0.80, 0.62, 0.28), rule);
+    c = mix(c, uGoldColor, rule);
     float spec = pow(max(dot(reflect(-uL, n), V), 0.0), 24.0) * (0.12 + rule * 0.6);
     o = vec4(c * light(n, sh) + spec, 1.0);
   } else if (uMode == 3) {
     // The ribbon: satin, with a swallowtail end.
     if (1.0 - vUV.y < 0.09 * (1.0 - abs(vUV.x * 2.0 - 1.0))) discard;
     float across = abs(vUV.x * 2.0 - 1.0);
-    vec3 c = vec3(0.82, 0.38, 0.07) * (0.82 + 0.22 * (1.0 - across * across));
+    vec3 c = uRibbonColor * (0.82 + 0.22 * (1.0 - across * across));
     float spec = pow(max(dot(reflect(-uL, n), V), 0.0), 30.0) * 0.35;
     o = vec4(c * light(n, sh) + spec, 1.0);
   } else {
@@ -285,6 +286,24 @@ void main() {
 // ----------------------------------------------------------------------------------------------- The renderer
 export interface SheetDraw { data: Float32Array; mirror: boolean; front: WebGLTexture; back: WebGLTexture | null }
 export interface Camera { x: number; y: number; zoom: number; tilt: number; yaw: number }
+/** Couleurs du livre 3D (0..1), alignées sur la palette des pages. */
+export interface BookColors {
+  cover: [number, number, number];
+  ribbon: [number, number, number];
+  edgeA: [number, number, number];
+  edgeB: [number, number, number];
+  gold: [number, number, number];
+  paper: [number, number, number];
+}
+
+const DEFAULT_COLORS: BookColors = {
+  cover: [0.07, 0.10, 0.50],
+  ribbon: [0.82, 0.38, 0.07],
+  edgeA: [0.93, 0.88, 0.76],
+  edgeB: [0.80, 0.72, 0.55],
+  gold: [0.80, 0.62, 0.28],
+  paper: [245 / 255, 237 / 255, 217 / 255],
+};
 
 export class BookGL {
   readonly gl: WebGL2RenderingContext;
@@ -303,6 +322,7 @@ export class BookGL {
   private readonly aniso: number;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private du: Record<string, WebGLUniformLocation | null> = {};
+  private colors: BookColors = DEFAULT_COLORS;
   private W = 1; private H = 1; private dpr = 1;
   pw = 400; ph = 600;
   private vp = new Float32Array(16);
@@ -318,7 +338,7 @@ export class BookGL {
     this.gl = gl;
     this.prog = this.program(VS, FS);
     this.depthProg = this.program(VS, FS_DEPTH);
-    for (const n of ["uVP", "uLight", "uFront", "uBack", "uDepth", "uShadow", "uShadows", "uReceive", "uMode", "uMirror", "uTexel", "uRange", "uWorldTexel", "uL", "uEye", "uCover"]) this.u[n] = gl.getUniformLocation(this.prog, n);
+    for (const n of ["uVP", "uLight", "uFront", "uBack", "uDepth", "uShadow", "uShadows", "uReceive", "uMode", "uMirror", "uTexel", "uRange", "uWorldTexel", "uL", "uEye", "uCover", "uCoverColor", "uRibbonColor", "uEdgeA", "uEdgeB", "uGoldColor"]) this.u[n] = gl.getUniformLocation(this.prog, n);
     for (const n of ["uVP", "uLight"]) this.du[n] = gl.getUniformLocation(this.depthProg, n);
     const idx: number[] = [];
     for (let j = 0; j < NY; j++)
@@ -356,6 +376,15 @@ export class BookGL {
     this.blank = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, this.blank);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([245, 237, 217, 255]));
+  }
+
+  /** Change les couleurs du livre (couverture, ruban, tranches, papier). */
+  setColors(colors: BookColors) {
+    this.colors = colors;
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.blank);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+      new Uint8Array([...colors.paper.map((v) => Math.round(v * 255)), 255]));
   }
 
   private program(vs: string, fs: string): WebGLProgram {
@@ -501,6 +530,11 @@ export class BookGL {
     gl.uniformMatrix4fv(this.u.uLight, false, lightVP);
     gl.uniform3fv(this.u.uL, L);
     gl.uniform3fv(this.u.uEye, eye);
+    gl.uniform3fv(this.u.uCoverColor, this.colors.cover);
+    gl.uniform3fv(this.u.uRibbonColor, this.colors.ribbon);
+    gl.uniform3fv(this.u.uEdgeA, this.colors.edgeA);
+    gl.uniform3fv(this.u.uEdgeB, this.colors.edgeB);
+    gl.uniform3fv(this.u.uGoldColor, this.colors.gold);
     gl.uniform2f(this.u.uCover, pw + margin, ph / 2 + margin);
     gl.uniform1f(this.u.uTexel, 1 / S);
     gl.uniform1i(this.u.uShadows, casters.length ? 1 : 0);

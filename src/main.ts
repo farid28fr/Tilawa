@@ -7,9 +7,9 @@ import { createMushaf, type Mushaf } from "./mushaf";
 import { displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
 import { applyLang, getLang, locale, num, onLangChange, t, toggleLang } from "./i18n";
 import {
-  getAutoScroll, getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTarawih, getTheme, getWakeLock,
-  initPrefs, setAutoScroll, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTarawih, setTheme, setWakeLock,
-  type ModelTier, type QuranSize, type Sensitivity, type Theme,
+  getAutoScroll, getBookStyle, getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTarawih, getTheme, getWakeLock,
+  initPrefs, setAutoScroll, setBookStyle, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTarawih, setTheme, setWakeLock,
+  type BookStyle, type ModelTier, type QuranSize, type Sensitivity, type Theme,
 } from "./prefs";
 
 // ---------- DOM ----------
@@ -39,7 +39,7 @@ const settingsDialog = $("settings") as unknown as HTMLDialogElement;
 const settingsClose = $("settings-close"), settingsLang = $("settings-lang");
 const themeSeg = $("theme-seg"), sizeSeg = $("size-seg");
 const tierSeg = $("tier-seg"), sensSeg = $("sens-seg"), selfSeg = $("self-seg");
-const wakeSeg = $("wake-seg"), scrollSeg = $("scroll-seg"), tarawihSeg = $("tarawih-seg"), settingsIntro = $("settings-intro");
+const wakeSeg = $("wake-seg"), scrollSeg = $("scroll-seg"), tarawihSeg = $("tarawih-seg"), bookStyleSeg = $("book-style-seg"), settingsIntro = $("settings-intro");
 
 // Introduction (première visite)
 const onboarding = $("onboarding") as unknown as HTMLDialogElement;
@@ -321,8 +321,10 @@ function syncBookToLastWord(book: Mushaf) {
 function ensureMushaf(): Promise<Mushaf | null> {
   bookPromise ??= (async () => {
     try {
-      const book = await createMushaf(mushafStage);
+      const book = await createMushaf(mushafStage, getBookStyle());
       mushroom = book;
+      // Le choix a pu changer pendant le chargement : on l'applique à coup sûr.
+      book.setStyle(getBookStyle());
       mushafNote.hidden = true;
       book.reading(listening);
       book.onTurn = () => syncBookUi();
@@ -1311,6 +1313,7 @@ function syncSettingsUi() {
   setPressed(wakeSeg, "data-wake", getWakeLock() ? "on" : "off");
   setPressed(scrollSeg, "data-scroll", getAutoScroll() ? "on" : "off");
   setPressed(tarawihSeg, "data-tarawih", getTarawih() ? "on" : "off");
+  setPressed(bookStyleSeg, "data-book-style", getBookStyle());
   settingsLang.textContent = getLang() === "ar" ? "Français" : "العربية";
 }
 
@@ -1370,6 +1373,14 @@ tarawihSeg.addEventListener("click", (e) => {
   if (!b) return;
   setTarawih(b.dataset.tarawih === "on");
   if (!getTarawih()) fatihaActive = false;
+  syncSettingsUi();
+});
+bookStyleSeg.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-book-style]");
+  if (!b) return;
+  const style = b.dataset.bookStyle as BookStyle;
+  setBookStyle(style);
+  mushroom?.setStyle(style);
   syncSettingsUi();
 });
 settingsIntro.addEventListener("click", () => {

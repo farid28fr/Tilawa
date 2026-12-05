@@ -10,12 +10,101 @@ export const PW = 1000;
 export const PH = 1470;
 export const FONT = '"Amiri Quran"';
 
-const INK = "#1f1a12";
-const COBALT = "#1c2ad2";
-const GOLD = "#b48632";
-const GOLD_LIGHT = "#dcbc75";
-const PAPER = "#f5edd9";
-const HEAT = "#c9560a";
+/** Apparence du livre (doit rester aligné avec le type de `prefs.ts`). */
+export type BookStyle = "cream" | "night" | "ivory";
+type RGB = [number, number, number];
+
+/** Toutes les couleurs d'une page et de sa couverture, pour un thème donné. */
+export interface PagePalette {
+  paper: string;
+  paperRgb: RGB;
+  ink: string;
+  accent: string;
+  accentRgb: RGB;
+  gold: string;
+  goldLight: string;
+  goldRgb: RGB;
+  heat: string;
+  heatRgb: RGB;
+  cartouche: string;
+  ghost: string;
+  toneCenter: string;
+  toneEdge: string;
+  grainRgb: RGB;
+  grainAlpha: number;
+  grainStroke: string;
+  frameFill: string;
+  openingFill: string;
+  minimal: boolean;
+  cover: RGB;
+  ribbon: RGB;
+  edgeA: RGB;
+  edgeB: RGB;
+  stage: string;
+}
+
+export const BOOK_PALETTES: Record<BookStyle, PagePalette> = {
+  // Le mushaf classique : papier crème, encre noire, cadre cobalt et or.
+  cream: {
+    paper: "#f5edd9", paperRgb: [245, 237, 217],
+    ink: "#1f1a12",
+    accent: "#1c2ad2", accentRgb: [28, 42, 210],
+    gold: "#b48632", goldLight: "#dcbc75", goldRgb: [180, 134, 50],
+    heat: "#c9560a", heatRgb: [201, 86, 10],
+    cartouche: "#efdfb4",
+    ghost: "rgba(35, 28, 18, 0.24)",
+    toneCenter: "rgba(255, 252, 240, 0.35)", toneEdge: "rgba(170, 130, 60, 0.13)",
+    grainRgb: [120, 95, 55], grainAlpha: 26, grainStroke: "rgba(140, 110, 60, 0.07)",
+    frameFill: "rgba(220, 188, 117, 0.2)", openingFill: "rgba(220, 188, 117, 0.14)",
+    minimal: false,
+    cover: [0.07, 0.10, 0.50], ribbon: [0.82, 0.38, 0.07],
+    edgeA: [0.93, 0.88, 0.76], edgeB: [0.80, 0.72, 0.55],
+    stage: "#0E3A2C",
+  },
+  // Lecture de nuit : papier sombre, encre chaude, accents bleu clair.
+  night: {
+    paper: "#1a1c1f", paperRgb: [26, 28, 31],
+    ink: "#ece6d6",
+    accent: "#8fc7ff", accentRgb: [143, 199, 255],
+    gold: "#c9a45c", goldLight: "#e8cf94", goldRgb: [201, 164, 92],
+    heat: "#ff8a4c", heatRgb: [255, 138, 76],
+    cartouche: "#2b2a24",
+    ghost: "rgba(236, 230, 214, 0.18)",
+    toneCenter: "rgba(120, 140, 160, 0.16)", toneEdge: "rgba(0, 0, 0, 0.38)",
+    grainRgb: [200, 205, 210], grainAlpha: 12, grainStroke: "rgba(200, 205, 210, 0.05)",
+    frameFill: "rgba(201, 164, 92, 0.10)", openingFill: "rgba(143, 199, 255, 0.07)",
+    minimal: false,
+    cover: [0.03, 0.05, 0.12], ribbon: [0.45, 0.22, 0.10],
+    edgeA: [0.38, 0.36, 0.31], edgeB: [0.24, 0.23, 0.20],
+    stage: "#070b09",
+  },
+  // Ivoire minimal : papier clair, cadre fin, accents vert profond.
+  ivory: {
+    paper: "#fffdf7", paperRgb: [255, 253, 247],
+    ink: "#2b2a26",
+    accent: "#2f6f62", accentRgb: [47, 111, 98],
+    gold: "#a68a55", goldLight: "#d8c79a", goldRgb: [166, 138, 85],
+    heat: "#b35a1f", heatRgb: [179, 90, 31],
+    cartouche: "#f3ecd9",
+    ghost: "rgba(43, 42, 38, 0.18)",
+    toneCenter: "rgba(255, 255, 255, 0.45)", toneEdge: "rgba(180, 160, 120, 0.08)",
+    grainRgb: [160, 140, 100], grainAlpha: 10, grainStroke: "rgba(160, 140, 100, 0.05)",
+    frameFill: "rgba(166, 138, 85, 0.08)", openingFill: "rgba(166, 138, 85, 0.06)",
+    minimal: true,
+    cover: [0.32, 0.27, 0.18], ribbon: [0.55, 0.30, 0.16],
+    edgeA: [0.98, 0.96, 0.90], edgeB: [0.88, 0.84, 0.74],
+    stage: "#1f2622",
+  },
+};
+
+let currentStyle: BookStyle = "cream";
+let palette: PagePalette = BOOK_PALETTES.cream;
+
+export function bookPalette(style: BookStyle): PagePalette {
+  return BOOK_PALETTES[style] ?? BOOK_PALETTES.cream;
+}
+
+const rgba = (c: RGB, a: number) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
 
 export type Word = { k: string; a: string; text: string; x0: number; x1: number; y: number; end: boolean };
 type Line = { kind: "text" | "sura" | "basmala" | "ghost"; y: number; words: Word[]; surah?: string; span?: [number, number] };
@@ -267,11 +356,11 @@ function grainTile(): Canvas {
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let i = 0; i < img.data.length; i += 4) {
     const v = rnd();
-    img.data[i] = 120; img.data[i + 1] = 95; img.data[i + 2] = 55;
-    img.data[i + 3] = v < 0.5 ? v * 26 : 0;
+    img.data[i] = palette.grainRgb[0]; img.data[i + 1] = palette.grainRgb[1]; img.data[i + 2] = palette.grainRgb[2];
+    img.data[i + 3] = v < 0.5 ? v * palette.grainAlpha : 0;
   }
   g.putImageData(img, 0, 0);
-  g.strokeStyle = "rgba(140, 110, 60, 0.07)";
+  g.strokeStyle = palette.grainStroke;
   g.lineWidth = 0.6;
   for (let i = 0; i < 26; i++) {
     const x = rnd() * 256, y = rnd() * 256, a = rnd() * Math.PI, l = 6 + rnd() * 18;
@@ -291,20 +380,30 @@ function star(g: Ctx, x: number, y: number, r: number, points = 8, inner = 0.55)
 
 /** The frame: a band of eight-pointed stars between cobalt and gold rules, rosettes at the corners. */
 function frame(g: Ctx, x0: number, y0: number, x1: number, y1: number) {
+  if (palette.minimal) {
+    // Ivoire minimal : deux filets fins et un petit losange aux angles, sans frise.
+    g.strokeStyle = palette.accent; g.lineWidth = 1.6; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    g.strokeStyle = palette.gold; g.lineWidth = 1; g.strokeRect(x0 + 7, y0 + 7, x1 - x0 - 14, y1 - y0 - 14);
+    g.fillStyle = palette.gold;
+    for (const [x, y] of [[x0 + 7, y0 + 7], [x1 - 7, y0 + 7], [x0 + 7, y1 - 7], [x1 - 7, y1 - 7]]) {
+      g.beginPath(); g.moveTo(x, y - 4.5); g.lineTo(x + 4.5, y); g.lineTo(x, y + 4.5); g.lineTo(x - 4.5, y); g.fill();
+    }
+    return;
+  }
   const bw = 30;
-  g.fillStyle = "rgba(220, 188, 117, 0.2)";
+  g.fillStyle = palette.frameFill;
   g.fillRect(x0, y0, x1 - x0, bw); g.fillRect(x0, y1 - bw, x1 - x0, bw);
   g.fillRect(x0, y0 + bw, bw, y1 - y0 - 2 * bw); g.fillRect(x1 - bw, y0 + bw, bw, y1 - y0 - 2 * bw);
-  g.strokeStyle = COBALT; g.lineWidth = 3.2; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
-  g.strokeStyle = GOLD; g.lineWidth = 1.2; g.strokeRect(x0 + 5, y0 + 5, x1 - x0 - 10, y1 - y0 - 10);
-  g.strokeStyle = GOLD; g.lineWidth = 1.2; g.strokeRect(x0 + bw - 5, y0 + bw - 5, x1 - x0 - 2 * bw + 10, y1 - y0 - 2 * bw + 10);
-  g.strokeStyle = COBALT; g.lineWidth = 1.8; g.strokeRect(x0 + bw, y0 + bw, x1 - x0 - 2 * bw, y1 - y0 - 2 * bw);
+  g.strokeStyle = palette.accent; g.lineWidth = 3.2; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  g.strokeStyle = palette.gold; g.lineWidth = 1.2; g.strokeRect(x0 + 5, y0 + 5, x1 - x0 - 10, y1 - y0 - 10);
+  g.strokeStyle = palette.gold; g.lineWidth = 1.2; g.strokeRect(x0 + bw - 5, y0 + bw - 5, x1 - x0 - 2 * bw + 10, y1 - y0 - 2 * bw + 10);
+  g.strokeStyle = palette.accent; g.lineWidth = 1.8; g.strokeRect(x0 + bw, y0 + bw, x1 - x0 - 2 * bw, y1 - y0 - 2 * bw);
   const motif = (x: number, y: number, i: number) => {
     if (i % 2) {
-      g.fillStyle = COBALT; g.beginPath(); g.moveTo(x, y - 4.6); g.lineTo(x + 4.6, y); g.lineTo(x, y + 4.6); g.lineTo(x - 4.6, y); g.fill();
+      g.fillStyle = palette.accent; g.beginPath(); g.moveTo(x, y - 4.6); g.lineTo(x + 4.6, y); g.lineTo(x, y + 4.6); g.lineTo(x - 4.6, y); g.fill();
     } else {
-      star(g, x, y, 9.6, 8, 0.6); g.fillStyle = GOLD_LIGHT; g.fill(); g.strokeStyle = COBALT; g.lineWidth = 1.2; g.stroke();
-      g.fillStyle = COBALT; g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI * 2); g.fill();
+      star(g, x, y, 9.6, 8, 0.6); g.fillStyle = palette.goldLight; g.fill(); g.strokeStyle = palette.accent; g.lineWidth = 1.2; g.stroke();
+      g.fillStyle = palette.accent; g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI * 2); g.fill();
     }
   };
   const along = (ax: number, ay: number, bx: number, by: number) => {
@@ -315,11 +414,11 @@ function frame(g: Ctx, x0: number, y0: number, x1: number, y1: number) {
   along(x0 + c, y0 + m, x1 - c, y0 + m); along(x0 + c, y1 - m, x1 - c, y1 - m);
   along(x0 + m, y0 + c, x0 + m, y1 - c); along(x1 - m, y0 + c, x1 - m, y1 - c);
   for (const [x, y] of [[x0 + m, y0 + m], [x1 - m, y0 + m], [x0 + m, y1 - m], [x1 - m, y1 - m]]) {
-    g.beginPath(); g.arc(x, y, 22, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill();
-    g.strokeStyle = GOLD; g.lineWidth = 1.6; g.stroke();
-    g.beginPath(); g.arc(x, y, 18, 0, Math.PI * 2); g.strokeStyle = COBALT; g.lineWidth = 2; g.stroke();
-    star(g, x, y, 14.5, 8, 0.5); g.fillStyle = COBALT; g.fill();
-    star(g, x, y, 7, 8, 0.5); g.fillStyle = GOLD_LIGHT; g.fill();
+    g.beginPath(); g.arc(x, y, 22, 0, Math.PI * 2); g.fillStyle = palette.paper; g.fill();
+    g.strokeStyle = palette.gold; g.lineWidth = 1.6; g.stroke();
+    g.beginPath(); g.arc(x, y, 18, 0, Math.PI * 2); g.strokeStyle = palette.accent; g.lineWidth = 2; g.stroke();
+    star(g, x, y, 14.5, 8, 0.5); g.fillStyle = palette.accent; g.fill();
+    star(g, x, y, 7, 8, 0.5); g.fillStyle = palette.goldLight; g.fill();
   }
 }
 
@@ -327,31 +426,45 @@ function frame(g: Ctx, x0: number, y0: number, x1: number, y1: number) {
 function cartouche(g: Ctx, line: Line, L: number, R: number, f: number) {
   const [t, b] = line.span!, h = (b - t) * 0.84, y = (t + b) / 2, y0 = y - h / 2;
   g.save();
-  g.fillStyle = "#efdfb4"; g.fillRect(L, y0, R - L, h);
-  // A lattice of small lozenges.
-  g.beginPath(); g.rect(L, y0, R - L, h); g.clip();
-  g.strokeStyle = "rgba(28, 42, 210, 0.16)"; g.lineWidth = 1;
-  for (let x = L - h; x < R + h; x += 14) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x + h, y0 + h); g.moveTo(x + h, y0); g.lineTo(x, y0 + h); g.stroke(); }
-  g.restore();
-  g.strokeStyle = COBALT; g.lineWidth = 2.6; g.strokeRect(L, y0, R - L, h);
-  g.strokeStyle = GOLD; g.lineWidth = 1.1; g.strokeRect(L + 4, y0 + 4, R - L - 8, h - 8);
+  g.fillStyle = palette.cartouche; g.fillRect(L, y0, R - L, h);
+  if (!palette.minimal) {
+    // A lattice of small lozenges.
+    g.beginPath(); g.rect(L, y0, R - L, h); g.clip();
+    g.strokeStyle = rgba(palette.accentRgb, 0.16); g.lineWidth = 1;
+    for (let x = L - h; x < R + h; x += 14) { g.beginPath(); g.moveTo(x, y0); g.lineTo(x + h, y0 + h); g.moveTo(x + h, y0); g.lineTo(x, y0 + h); g.stroke(); }
+    g.restore();
+  } else {
+    g.restore();
+  }
+  g.strokeStyle = palette.accent; g.lineWidth = 2.6; g.strokeRect(L, y0, R - L, h);
+  g.strokeStyle = palette.gold; g.lineWidth = 1.1; g.strokeRect(L + 4, y0 + 4, R - L - 8, h - 8);
   // The plate.
   const pw = (R - L) * 0.46, px = (L + R) / 2 - pw / 2, ph = h * 0.7, py = y - ph / 2, r = ph / 2;
   g.beginPath(); g.roundRect(px, py, pw, ph, r);
-  g.fillStyle = PAPER; g.fill(); g.strokeStyle = COBALT; g.lineWidth = 2; g.stroke();
-  g.beginPath(); g.roundRect(px + 4, py + 4, pw - 8, ph - 8, r - 4); g.strokeStyle = GOLD; g.lineWidth = 1; g.stroke();
-  for (const x of [L + h * 0.62, R - h * 0.62]) {
-    g.beginPath(); g.arc(x, y, h * 0.34, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 1.2; g.stroke();
-    star(g, x, y, h * 0.27, 8, 0.52); g.fillStyle = COBALT; g.fill();
-    star(g, x, y, h * 0.12, 8, 0.5); g.fillStyle = GOLD_LIGHT; g.fill();
+  g.fillStyle = palette.paper; g.fill(); g.strokeStyle = palette.accent; g.lineWidth = 2; g.stroke();
+  g.beginPath(); g.roundRect(px + 4, py + 4, pw - 8, ph - 8, r - 4); g.strokeStyle = palette.gold; g.lineWidth = 1; g.stroke();
+  for (const x of palette.minimal ? [] : [L + h * 0.62, R - h * 0.62]) {
+    g.beginPath(); g.arc(x, y, h * 0.34, 0, Math.PI * 2); g.fillStyle = palette.paper; g.fill(); g.strokeStyle = palette.gold; g.lineWidth = 1.2; g.stroke();
+    star(g, x, y, h * 0.27, 8, 0.52); g.fillStyle = palette.accent; g.fill();
+    star(g, x, y, h * 0.12, 8, 0.5); g.fillStyle = palette.goldLight; g.fill();
   }
-  g.fillStyle = COBALT; g.textAlign = "center";
+  g.fillStyle = palette.accent; g.textAlign = "center";
   g.font = `${Math.min(f * 0.95, h * 0.5)}px ${FONT}`;
   g.fillText(`سورة ${line.surah}`, (L + R) / 2, y + h * 0.16);
   g.textAlign = "right";
 }
 
 const blanks = new Map<string, Canvas>();
+
+/** Change le thème des pages. Idempotent : les caches ne sont vidés qu'au changement réel. */
+export function setPageStyle(style: BookStyle) {
+  if (style === currentStyle) return;
+  currentStyle = style;
+  palette = bookPalette(style);
+  grain = null;
+  blanks.clear();
+}
+
 /** Paper and frame, the same on every page: drawn once a scale (call ahead of time; it takes a while). */
 export function blank(scale: number, opening: boolean): Canvas {
   const key = `${scale}:${opening}`;
@@ -361,10 +474,10 @@ export function blank(scale: number, opening: boolean): Canvas {
   c = canvas(Math.round(PW * scale), Math.round(PH * scale));
   const g = ctx(c);
   g.scale(scale, scale);
-  g.fillStyle = PAPER; g.fillRect(0, 0, PW, PH);
+  g.fillStyle = palette.paper; g.fillRect(0, 0, PW, PH);
   // Mottling and a faint toning toward the edges, as old paper has.
   const tone = g.createRadialGradient(PW / 2, PH * 0.46, PH * 0.25, PW / 2, PH / 2, PH * 0.78);
-  tone.addColorStop(0, "rgba(255, 252, 240, 0.35)"); tone.addColorStop(1, "rgba(170, 130, 60, 0.13)");
+  tone.addColorStop(0, palette.toneCenter); tone.addColorStop(1, palette.toneEdge);
   g.fillStyle = tone; g.fillRect(0, 0, PW, PH);
   g.save();
   g.scale(1 / scale, 1 / scale);
@@ -377,12 +490,12 @@ export function blank(scale: number, opening: boolean): Canvas {
     const x0 = 196, x1 = 804, y0 = 330, y1 = 1190;
     g.save();
     g.beginPath(); g.moveTo(x0, y1); g.lineTo(x0, y0 + 160); g.quadraticCurveTo(x0, y0, PW / 2, y0 - 40); g.quadraticCurveTo(x1, y0, x1, y0 + 160); g.lineTo(x1, y1); g.closePath();
-    g.fillStyle = "rgba(220, 188, 117, 0.14)"; g.fill();
-    g.strokeStyle = COBALT; g.lineWidth = 2.6; g.stroke();
-    g.setLineDash([2, 7]); g.strokeStyle = GOLD; g.lineWidth = 2.4; g.lineCap = "round";
+    g.fillStyle = palette.openingFill; g.fill();
+    g.strokeStyle = palette.accent; g.lineWidth = 2.6; g.stroke();
+    g.setLineDash([2, 7]); g.strokeStyle = palette.gold; g.lineWidth = 2.4; g.lineCap = "round";
     g.translate(PW / 2, (y0 + y1) / 2); g.scale(0.955, 0.965); g.translate(-PW / 2, -(y0 + y1) / 2); g.stroke();
     g.restore();
-    for (let i = 0; i < 7; i++) { const x = 230 + i * 90; star(g, x, 1240, 9, 8, 0.6); g.fillStyle = i % 2 ? COBALT : GOLD_LIGHT; g.fill(); }
+    for (let i = 0; i < (palette.minimal ? 0 : 7); i++) { const x = 230 + i * 90; star(g, x, 1240, 9, 8, 0.6); g.fillStyle = i % 2 ? palette.accent : palette.goldLight; g.fill(); }
   }
   blanks.set(key, c);
   return c;
@@ -398,16 +511,16 @@ function paintBase(lay: Layout, scale: number): Canvas {
   g.textAlign = "right";
   g.textBaseline = "alphabetic";
   // Header: the surah at the right, the juz at the left.
-  g.fillStyle = COBALT;
+  g.fillStyle = palette.accent;
   g.font = `31px ${FONT}`;
   g.fillText(lay.head[0], 940, 70);
   g.textAlign = "left";
   g.fillText(lay.head[1], 60, 70);
   g.textAlign = "right";
   // The page number in a small medallion.
-  star(g, PW / 2, 1418, 34, 12, 0.84); g.fillStyle = PAPER; g.fill(); g.strokeStyle = GOLD; g.lineWidth = 1.5; g.stroke();
-  g.beginPath(); g.arc(PW / 2, 1418, 24, 0, Math.PI * 2); g.strokeStyle = COBALT; g.lineWidth = 1.4; g.stroke();
-  g.textAlign = "center"; g.font = `30px ${FONT}`; g.fillStyle = COBALT;
+  star(g, PW / 2, 1418, 34, 12, 0.84); g.fillStyle = palette.paper; g.fill(); g.strokeStyle = palette.gold; g.lineWidth = 1.5; g.stroke();
+  g.beginPath(); g.arc(PW / 2, 1418, 24, 0, Math.PI * 2); g.strokeStyle = palette.accent; g.lineWidth = 1.4; g.stroke();
+  g.textAlign = "center"; g.font = `30px ${FONT}`; g.fillStyle = palette.accent;
   g.fillText(lay.number, PW / 2, 1428);
   g.textAlign = "right";
 
@@ -415,10 +528,10 @@ function paintBase(lay: Layout, scale: number): Canvas {
   for (const line of lay.lines) {
     if (line.kind === "sura") cartouche(g, line, L, R, lay.f);
     else if (line.kind === "basmala") {
-      g.fillStyle = INK; g.font = `${lay.f}px ${FONT}`; g.textAlign = "center";
+      g.fillStyle = palette.ink; g.font = `${lay.f}px ${FONT}`; g.textAlign = "center";
       g.fillText(BASMALA, PW / 2, line.y); g.textAlign = "right";
     } else if (line.kind === "ghost") {
-      g.fillStyle = "rgba(35, 28, 18, 0.24)";
+      g.fillStyle = palette.ghost;
       let x = R, n = 0;
       while (x > L + 30) { const w = 30 + (((lay.page * 31 + line.y * 7 + n++ * 53) % 97) / 97) * 90; g.beginPath(); g.roundRect(Math.max(L, x - w), line.y - lay.f * 0.42, Math.min(w, x - L), lay.f * 0.42, 4); g.fill(); x -= w + 16; }
     }
@@ -426,7 +539,7 @@ function paintBase(lay: Layout, scale: number): Canvas {
   return c;
 }
 
-const plainInk = (w: Word) => (w.end ? COBALT : INK);
+const plainInk = (w: Word) => (w.end ? palette.accent : palette.ink);
 
 /** A page as it's printed: the bare page (for redrawing what a take lights) and the page with its words. */
 export function inkPage(lay: Layout, scale: number): { base: Canvas; inked: Canvas } {
@@ -526,7 +639,7 @@ export class PageArt {
         if (t > 0 && t < 1) marker = Math.max(marker, t < 0.22 ? (t / 0.22) * 0.26 : 0.26 * (1 - (t - 0.22) / 0.78) ** 1.4);
       }
       const mark = l.marks.has(w.k);
-      const ink = mark ? HEAT : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? COBALT : INK;
+      const ink = mark ? palette.heat : w.k === l.current || w.end || l.said.has(w.k) || l.lits.has(w.a) ? palette.accent : palette.ink;
       // Mémorisation : tout ce qui n'a pas encore été récité reste masqué (l'erreur, elle, se montre).
       const hidden = l.veil && !w.end && !l.said.has(w.k) && !mark;
       looks.set(w, { ink, marker: Math.round(marker * 400) / 400, hover: l.hover === w.k && l.hover !== l.current, hidden });
@@ -594,20 +707,20 @@ export class PageArt {
     for (const [w, look] of touching) {
       if (look.marker > 0.002) {
         const [x, y, bw, bh] = box(w, 0.2, 0.62, 0.42);
-        g.fillStyle = `rgba(28, 42, 210, ${look.marker})`;
+        g.fillStyle = rgba(palette.accentRgb, look.marker);
         g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.14); g.fill();
       }
       if (look.hover) {
         const [x, y, bw, bh] = box(w);
-        g.fillStyle = "rgba(28, 42, 210, 0.08)"; g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();
+        g.fillStyle = rgba(palette.accentRgb, 0.08); g.beginPath(); g.roundRect(x, y, bw, bh, f * 0.3); g.fill();
       }
     }
     if (pill) {
       g.save();
       g.globalAlpha = pill.alpha;
-      g.shadowColor = pill.heat ? "rgba(201, 86, 10, 0.45)" : "rgba(28, 42, 210, 0.45)";
+      g.shadowColor = pill.heat ? rgba(palette.heatRgb, 0.45) : rgba(palette.accentRgb, 0.45);
       g.shadowBlur = f * 0.5 * this.scale; g.shadowOffsetY = f * 0.12 * this.scale;
-      g.fillStyle = pill.heat ? HEAT : COBALT;
+      g.fillStyle = pill.heat ? palette.heat : palette.accent;
       g.beginPath(); g.roundRect(...pill.r, f * 0.32); g.fill();
       g.restore();
     }
@@ -616,7 +729,7 @@ export class PageArt {
     for (const [w, look] of touching) {
       if (look.hidden) {
         // Mot pas encore récité : un simple trait, sans le texte.
-        g.fillStyle = "rgba(28, 42, 210, 0.16)";
+        g.fillStyle = rgba(palette.accentRgb, 0.16);
         g.beginPath();
         g.roundRect(w.x0, w.y + f * 0.16, Math.max(f * 0.3, w.x1 - w.x0), f * 0.09, f * 0.045);
         g.fill();
@@ -626,7 +739,7 @@ export class PageArt {
       g.fillText(w.text, w.x1, w.y);
       if (l.marks.has(w.k) && w.k !== l.current) {
         // A wavy rule under the word.
-        g.strokeStyle = "rgba(201, 86, 10, 0.75)"; g.lineWidth = f * 0.045;
+        g.strokeStyle = rgba(palette.heatRgb, 0.75); g.lineWidth = f * 0.045;
         g.beginPath();
         for (let x = w.x0; x <= w.x1; x += f * 0.06) g.lineTo(x, w.y + f * 0.5 + Math.sin((x - w.x0) / (f * 0.09)) * f * 0.045);
         g.stroke();
@@ -637,7 +750,7 @@ export class PageArt {
       g.save();
       g.globalAlpha = pill.alpha;
       g.beginPath(); g.roundRect(...pill.r, f * 0.32); g.clip();
-      g.fillStyle = PAPER;
+      g.fillStyle = palette.paper;
       for (const [w, look] of touching) if (!look.hidden && w.x1 > pill.r[0] && w.x0 < pill.r[0] + pill.r[2] && Math.abs(w.y - cur!.y) < f) g.fillText(w.text, w.x1, w.y);
       g.restore();
     }

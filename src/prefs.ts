@@ -9,6 +9,8 @@ export type QuranSize = "s" | "m" | "l";
 export type ModelTier = "auto" | "lite" | "full";
 /** Prudence du détecteur d'erreurs. */
 export type Sensitivity = "prudent" | "normal" | "reactif";
+/** Apparence du livre (mushaf) : classique crème, nuit, ivoire minimal. */
+export type BookStyle = "cream" | "night" | "ivory";
 
 const THEME_KEY = "tilawa:theme";
 const SIZE_KEY = "tilawa:quran-size";
@@ -18,6 +20,7 @@ const SELF_KEY = "tilawa:self-corrections";
 const WAKE_KEY = "tilawa:wake-lock";
 const SCROLL_KEY = "tilawa:auto-scroll";
 const TARAWIH_KEY = "tilawa:tarawih";
+const BOOK_STYLE_KEY = "tilawa:book-style";
 
 const darkQuery = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
 
@@ -127,6 +130,15 @@ export function getTarawih(): boolean {
 
 export function setTarawih(on: boolean) {
   try { localStorage.setItem(TARAWIH_KEY, on ? "on" : "off"); } catch { /* quota */ }
+}
+
+/** Apparence du livre. Le classique crème reste le choix par défaut. */
+export function getBookStyle(): BookStyle {
+  return readChoice(BOOK_STYLE_KEY, ["cream", "night", "ivory"] as const, "cream");
+}
+
+export function setBookStyle(style: BookStyle) {
+  try { localStorage.setItem(BOOK_STYLE_KEY, style); } catch { /* quota */ }
 }
 
 /** Au chargement : applique les préférences et suit le thème système. */

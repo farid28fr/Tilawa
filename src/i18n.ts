@@ -143,6 +143,14 @@ const DICT: Record<string, Entry> = {
     ar: "تُتجاهل سورة الفاتحة في كل ركعة، ويبقى التطبيق على الصفحة التي تقرأها.",
     fr: "Al-Fâtiha récitée à chaque rak'ah est ignorée : l’app reste sur la page que tu lis.",
   },
+  "settings.bookStyle": { ar: "شكل الكتاب", fr: "Style du livre" },
+  "settings.bookCream": { ar: "كريمي كلاسيكي", fr: "Crème classique" },
+  "settings.bookNight": { ar: "ليلي", fr: "Nuit" },
+  "settings.bookIvory": { ar: "عاجي بسيط", fr: "Ivoire minimal" },
+  "settings.bookStyleNote": {
+    ar: "يُطبَّق مباشرةً على شكل المصحف.",
+    fr: "S’applique directement à l’apparence du mushaf.",
+  },
   "settings.intro": { ar: "الجولة التعريفية", fr: "Introduction" },
   "settings.replayIntro": { ar: "إعادة عرض الجولة", fr: "Revoir l’introduction" },
 

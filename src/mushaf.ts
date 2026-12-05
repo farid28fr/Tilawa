@@ -14,7 +14,7 @@ import "./mushaf.css";
 import { AR } from "./i18n";
 import { ayahKey, splitDisplayWords, type QuranText } from "./lib/quran-words";
 import { BookGL, gutter, sheet, FLAT, NX, NY, type Pose, type SheetDraw } from "./mushaf/gl";
-import { arabicDigits, blank as paper, FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, type Ayah, type Lights } from "./mushaf/page";
+import { arabicDigits, blank as paper, bookPalette, FONT, inkPage, layoutPage, measureWords, PageArt, PH, PW, setPageStyle, type Ayah, type BookStyle, type Lights } from "./mushaf/page";
 import type { PageRequest } from "./mushaf/pages.worker";
 
 type Data = { pages: number[]; juz: number[]; lines?: number[][]; verses: Record<string, string> };
@@ -75,6 +75,8 @@ export interface Mushaf {
   reading(on: boolean): void;
   /** Memorization test: hide the words not yet recited (the current one included). */
   veil(on: boolean): void;
+  /** Change l'apparence du livre (papier, cadre, couverture) sans toucher à la disposition. */
+  setStyle(style: BookStyle): void;
 }
 
 const PAGES = 604;
@@ -110,7 +112,7 @@ type Leaf = {
   launched: boolean;
 };
 
-export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
+export async function createMushaf(stage: HTMLElement, initialStyle: BookStyle = "cream"): Promise<Mushaf> {
   const root = document.createElement("div");
   root.className = "mushaf";
   root.tabIndex = 0;
@@ -118,6 +120,23 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
   const canvas = document.createElement("canvas");
   root.append(canvas);
   const book = new BookGL(canvas); // throws without WebGL2: the caller shows the field instead
+  let style: BookStyle = initialStyle;
+  /** Applique un thème aux pages, à la couverture et au fond de scène. */
+  const applyStyle = (next: BookStyle) => {
+    style = next;
+    setPageStyle(next);
+    const pal = bookPalette(next);
+    book.setColors({
+      cover: pal.cover,
+      ribbon: pal.ribbon,
+      edgeA: pal.edgeA,
+      edgeB: pal.edgeB,
+      gold: [pal.goldRgb[0] / 255, pal.goldRgb[1] / 255, pal.goldRgb[2] / 255],
+      paper: [pal.paperRgb[0] / 255, pal.paperRgb[1] / 255, pal.paperRgb[2] / 255],
+    });
+    stage.style.setProperty("--book-bg", pal.stage);
+  };
+  applyStyle(initialStyle);
   const [data, meta] = await Promise.all([
     fetch("/mushaf.json").then((r) => r.json() as Promise<Data>),
     fetch("/field.json").then((r) => r.json() as Promise<Meta>),
@@ -221,7 +240,7 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
     if (ready(p, lo) || asked.has(key)) return;
     if (!worker) return void (queue.some(([q, l]) => q === p && l === lo) || queue.push([p, lo]));
     asked.add(key);
-    const req: PageRequest = { id: generation, page: p, ayahs: ayahsOf(p), head: headOf(p), printed: data.lines?.[p - 1] ?? null, next: nextOf(p), scale: scaleOf(lo), bare: !lo };
+    const req: PageRequest = { id: generation, page: p, ayahs: ayahsOf(p), head: headOf(p), printed: data.lines?.[p - 1] ?? null, next: nextOf(p), scale: scaleOf(lo), bare: !lo, style };
     worker.postMessage(req);
   }
   function forget(ghostsOnly: boolean) {
@@ -795,6 +814,13 @@ export async function createMushaf(stage: HTMLElement): Promise<Mushaf> {
       if (full) return;
       full = text;
       forget(true);
+      wake();
+    },
+    setStyle(next) {
+      if (next === style) return;
+      applyStyle(next);
+      forget(false);
+      for (const p of (wide ? [at, at + 1] : [focus === "l" ? at + 1 : at])) prepare(p, false);
       wake();
     },
     onTurn: null,
