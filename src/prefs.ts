@@ -21,6 +21,7 @@ const WAKE_KEY = "tilawa:wake-lock";
 const SCROLL_KEY = "tilawa:auto-scroll";
 const TARAWIH_KEY = "tilawa:tarawih";
 const BOOK_STYLE_KEY = "tilawa:book-style";
+const BOOK_FOLDED_KEY = "tilawa:book-folded";
 
 const darkQuery = typeof matchMedia === "function" ? matchMedia("(prefers-color-scheme: dark)") : null;
 
@@ -139,6 +140,15 @@ export function getBookStyle(): BookStyle {
 
 export function setBookStyle(style: BookStyle) {
   try { localStorage.setItem(BOOK_STYLE_KEY, style); } catch { /* quota */ }
+}
+
+/** Barre du haut repliée pour laisser plus de place au livre. */
+export function getBookFolded(): boolean {
+  try { return localStorage.getItem(BOOK_FOLDED_KEY) === "on"; } catch { return false; }
+}
+
+export function setBookFolded(on: boolean) {
+  try { localStorage.setItem(BOOK_FOLDED_KEY, on ? "on" : "off"); } catch { /* quota */ }
 }
 
 /** Au chargement : applique les préférences et suit le thème système. */

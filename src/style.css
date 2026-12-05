@@ -38,9 +38,11 @@ svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
 
 .top-bar {
   display: flex; align-items: center; justify-content: space-between;
-  padding: calc(env(safe-area-inset-top, 0px) + 12px) 20px 12px;
+  padding: calc(env(safe-area-inset-top, 0px) + 7px) 16px 7px;
 }
-.top-bar h1 { margin: 0; font-size: 22px; font-weight: 500; }
+.top-bar h1 { margin: 0; font-size: 19px; font-weight: 500; }
+.top-bar .icon-btn { width: 32px; height: 32px; }
+.top-bar .chip { padding: 5px 10px; font-size: 12.5px; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .chip {
   font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 8px;
@@ -197,25 +199,55 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 /* Barre de navigation du livre : sauter à une sourate / un verset, tourner, signet. */
 .book-bar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 8px; margin-bottom: 10px;
+  gap: 6px; margin-bottom: 8px;
 }
-.book-jump { display: flex; gap: 8px; flex: 1 1 240px; min-width: 0; }
+.book-jump { display: flex; gap: 6px; flex: 1 1 150px; min-width: 0; }
 .book-select {
-  display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1;
+  display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1;
   font-size: 12px; color: var(--on-surface-variant);
 }
 .book-select span { flex: none; }
 .book-select select {
-  flex: 1; min-width: 0; padding: 7px 8px; border-radius: 10px;
+  flex: 1; min-width: 0; padding: 5px 7px; border-radius: 9px;
   border: 1px solid var(--outline); background: var(--surface-container); color: var(--on-surface);
-  font-family: inherit; font-size: 14px; cursor: pointer;
+  font-family: inherit; font-size: 13px; cursor: pointer;
 }
 .book-select select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.book-controls { display: flex; align-items: center; gap: 2px; margin-inline-start: auto; }
+.book-controls { display: flex; align-items: center; gap: 0; margin-inline-start: auto; }
+.book-bar .icon-btn { width: 32px; height: 32px; border-radius: 9px; }
 .book-page {
-  min-width: 82px; text-align: center; font-size: 12px; color: var(--on-surface-variant);
+  min-width: 64px; text-align: center; font-size: 11.5px; color: var(--on-surface-variant);
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+@media (max-width: 600px) {
+  .book-select span { display: none; }
+  .book-jump { gap: 4px; }
+  .book-bar { gap: 4px; }
+  .book-bar .icon-btn { width: 30px; height: 30px; }
+  .book-page { min-width: 54px; }
+}
+/* Poignée discrète au bord haut du livre : replie l'en-tête et la barre de navigation. */
+.chrome-toggle {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  z-index: 6; display: grid; place-items: center; width: 46px; height: 22px; padding: 0;
+  border: 0; border-radius: 0 0 11px 11px; background: rgb(0 0 0 / 0.26); color: #fff;
+  opacity: 0.55; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.18s ease, background 0.18s ease;
+}
+.chrome-toggle:hover, .chrome-toggle:focus-visible {
+  opacity: 1; background: rgb(0 0 0 / 0.45);
+}
+.chrome-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.chrome-toggle svg {
+  width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4;
+  stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s ease;
+}
+body.book-folded .chrome-toggle svg { transform: rotate(180deg); }
+/* Replié : le livre prend la place de l'en-tête et de la barre. */
+body:has(#view-mushaf.active).book-folded .top-bar { display: none; }
+body:has(#view-mushaf.active).book-folded #view-mushaf .book-bar { display: none; }
+body:has(#view-mushaf.active).book-folded #view-mushaf { padding-top: env(safe-area-inset-top, 0px); }
+body.book-folded .mushaf-stage { height: clamp(240px, calc(100svh - 180px), 900px); }
 .bookmark { font-size: 18px; line-height: 1; }
 .bookmark[aria-pressed="true"] { color: var(--primary); }
 .memorize-btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }

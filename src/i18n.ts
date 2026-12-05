@@ -53,6 +53,8 @@ const DICT: Record<string, Entry> = {
   "book.bookmarkRemove": { ar: "إزالة الصفحة من المفضلة", fr: "Retirer la page des favoris" },
   "book.bookmarkSaved": { ar: "أُضيفت الصفحة إلى المفضلة", fr: "Page ajoutée aux favoris" },
   "book.bookmarkRemoved": { ar: "أُزيلت الصفحة من المفضلة", fr: "Page retirée des favoris" },
+  "book.fold": { ar: "طيّ الشريط العلوي", fr: "Plier la barre du haut" },
+  "book.unfold": { ar: "فتح الشريط العلوي", fr: "Déplier la barre du haut" },
 
   "favorites.empty": {
     ar: "لا توجد صفحات محفوظة بعد. اضغط على النجمة في الكتاب لحفظ صفحة.",

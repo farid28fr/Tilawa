@@ -31,7 +31,7 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
 </head>
 <body>
-  <header class="top-bar">
+  <header class="top-bar" id="top-bar">
     <h1 data-i18n="app.name">تلاوة</h1>
     <div class="top-actions">
       <span id="status-chip" class="chip" role="status" aria-live="polite" hidden>جاهز</span>
@@ -72,7 +72,7 @@
     </section>
 
     <section id="view-mushaf" class="view active">
-      <div class="book-bar">
+      <div class="book-bar" id="book-bar">
         <div class="book-jump">
           <label class="book-select">
             <span data-i18n="book.surah">السورة</span>
@@ -97,6 +97,9 @@
         </div>
       </div>
       <div id="mushaf-stage" class="mushaf-stage">
+        <button id="chrome-toggle" class="chrome-toggle" type="button" aria-controls="top-bar book-bar" aria-expanded="true" aria-label="طيّ الشريط العلوي" title="طيّ الشريط العلوي">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+        </button>
         <p id="mushaf-note" class="mushaf-note" data-i18n="book.loading">جارٍ تحميل الكتاب…</p>
       </div>
     </section>

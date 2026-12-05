@@ -7,8 +7,8 @@ import { createMushaf, type Mushaf } from "./mushaf";
 import { displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
 import { applyLang, getLang, locale, num, onLangChange, t, toggleLang } from "./i18n";
 import {
-  getAutoScroll, getBookStyle, getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTarawih, getTheme, getWakeLock,
-  initPrefs, setAutoScroll, setBookStyle, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTarawih, setTheme, setWakeLock,
+  getAutoScroll, getBookFolded, getBookStyle, getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTarawih, getTheme, getWakeLock,
+  initPrefs, setAutoScroll, setBookFolded, setBookStyle, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTarawih, setTheme, setWakeLock,
   type BookStyle, type ModelTier, type QuranSize, type Sensitivity, type Theme,
 } from "./prefs";
 
@@ -32,7 +32,7 @@ const bookSurah = $("book-surah") as unknown as HTMLSelectElement;
 const bookAyah = $("book-ayah") as unknown as HTMLSelectElement;
 const bookPrev = $("book-prev"), bookNext = $("book-next");
 const bookPage = $("book-page"), bookBookmark = $("book-bookmark"), bookMemorize = $("book-memorize");
-const bookReveal = $("book-reveal"), revealWordBtn = $("reveal-word");
+const bookReveal = $("book-reveal"), revealWordBtn = $("reveal-word"), chromeToggle = $("chrome-toggle");
 
 // Réglages
 const settingsDialog = $("settings") as unknown as HTMLDialogElement;
@@ -526,6 +526,10 @@ bookBookmark.addEventListener("click", () => {
   saveBookmarks();
   updateBookmark(page);
   renderFavorites();
+});
+chromeToggle.addEventListener("click", () => {
+  setBookFolded(!getBookFolded());
+  syncChromeUi();
 });
 
 // ---------- Mode mémorisation : réciter la page affichée ----------
@@ -1304,6 +1308,16 @@ function setPressed(container: HTMLElement, attr: string, value: string) {
     b.setAttribute("aria-pressed", String(b.getAttribute(attr) === value));
 }
 
+/** Plie ou déplie l'en-tête et la barre du livre (la poignée reste sur le livre). */
+function syncChromeUi() {
+  const folded = getBookFolded();
+  document.body.classList.toggle("book-folded", folded);
+  const label = t(folded ? "book.unfold" : "book.fold");
+  chromeToggle.setAttribute("aria-expanded", String(!folded));
+  chromeToggle.setAttribute("aria-label", label);
+  chromeToggle.title = label;
+}
+
 function syncSettingsUi() {
   setPressed(themeSeg, "data-theme-choice", getTheme());
   setPressed(sizeSeg, "data-size-choice", getQuranSize());
@@ -1420,6 +1434,7 @@ function refreshLang() {
   syncBookUi();
   syncMemorizeUi();
   syncSettingsUi();
+  syncChromeUi();
   renderHistory();
   renderFavorites();
   renderOnboarding();
