@@ -1439,10 +1439,10 @@ function refreshLang() {
   if (reciteStateKey) setReciteStatus(reciteStateKey);
   renderVerseLabels();
   if (bookError) mushafNote.textContent = t("book.error");
-  // En arabe le livre tourne de droite à gauche : les flèches suivent.
-  const rtl = getLang() === "ar";
-  bookPrev.textContent = rtl ? "›" : "‹";
-  bookNext.textContent = rtl ? "‹" : "›";
+  // Les flèches pointent dans le sens du feuilletage : suivant vers la droite,
+  // précédent vers la gauche, dans toutes les langues.
+  bookPrev.textContent = "‹";
+  bookNext.textContent = "›";
   syncBookUi();
   syncMemorizeUi();
   syncSettingsUi();
