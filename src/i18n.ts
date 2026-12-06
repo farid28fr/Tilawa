@@ -98,7 +98,8 @@ const DICT: Record<string, Entry> = {
   "recap.observed": { ar: "المسموع", fr: "Entendu" },
   "recap.see": { ar: "عرض الآية", fr: "Voir le verset" },
 
-  "memorize.toggle": { ar: "تلاوة هذه الصفحة", fr: "Réciter cette page" },
+  "memorize.toggle": { ar: "وضع الحفظ", fr: "Mode mémorisation" },
+  "memorize.short": { ar: "حفظ", fr: "Mémoriser" },
   "memorize.on": { ar: "وضع الحفظ: صفحة {p}", fr: "Mémorisation : page {p}" },
   "memorize.range": { ar: "{surah} · من الآية {from} إلى {to}", fr: "{surah} · versets {from}–{to}" },
   "memorize.off": { ar: "تم إيقاف وضع الحفظ", fr: "Mode mémorisation désactivé" },

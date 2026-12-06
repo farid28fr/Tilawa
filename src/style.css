@@ -267,7 +267,35 @@ body:has(#view-mushaf.active).book-folded #view-mushaf { padding-top: env(safe-a
 body.book-folded .mushaf-stage { height: clamp(240px, calc(100svh - 180px), 900px); }
 .bookmark { font-size: 18px; line-height: 1; }
 .bookmark[aria-pressed="true"] { color: var(--primary); }
-.memorize-btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+/* Bouton de mémorisation : une pastille avec icône + libellé, dont l'état
+   actif (fond plein) se lit d'un coup d'œil. */
+.memorize-btn {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  height: 32px; padding-inline: 10px 12px;
+  border: 1px solid var(--outline); border-radius: 999px;
+  background: var(--surface-container); color: var(--on-surface-variant);
+  font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.memorize-btn svg {
+  width: 16px; height: 16px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.memorize-btn:hover { color: var(--on-surface); border-color: var(--primary); }
+.memorize-btn[aria-pressed="true"] {
+  background: var(--primary); border-color: var(--primary); color: var(--on-primary);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.memorize-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.memorize-btn:disabled { opacity: .55; cursor: default; }
+.memorize-label { white-space: nowrap; }
+@media (max-width: 600px) {
+  .memorize-btn { height: 30px; padding-inline: 8px 10px; gap: 5px; font-size: 12.5px; }
+}
+@media (max-width: 380px) {
+  .memorize-label { display: none; }
+  .memorize-btn { width: 30px; padding-inline: 0; justify-content: center; }
+}
 .reveal-btn { color: var(--primary); }
 .reveal-btn[hidden], .reveal-word[hidden] { display: none; }
 

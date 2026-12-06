@@ -88,8 +88,16 @@
           <span id="book-page" class="book-page"></span>
           <button id="book-next" class="icon-btn" type="button" data-i18n-aria="book.next" aria-label="الصفحة التالية">›</button>
           <button id="book-bookmark" class="icon-btn bookmark" type="button" data-i18n-aria="book.bookmark" aria-label="علامة الصفحة">☆</button>
-          <button id="book-memorize" class="icon-btn memorize-btn" type="button" data-i18n-aria="memorize.toggle" aria-label="تلاوة هذه الصفحة" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-13a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+          <button id="book-memorize" class="memorize-btn" type="button" data-i18n-aria="memorize.toggle" data-i18n-title="memorize.toggle" aria-label="وضع الحفظ" title="وضع الحفظ" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15.5 13a3.5 3.5 0 0 0 -3.5 3.5v1a3.5 3.5 0 0 0 7 0v-1.8"/>
+              <path d="M8.5 13a3.5 3.5 0 0 1 3.5 3.5v1a3.5 3.5 0 0 1 -7 0v-1.8"/>
+              <path d="M17.5 16a3.5 3.5 0 0 0 0 -7h-.5"/>
+              <path d="M19 9.3v-2.8a3.5 3.5 0 0 0 -7 0"/>
+              <path d="M6.5 16a3.5 3.5 0 0 1 0 -7h.5"/>
+              <path d="M5 9.3v-2.8a3.5 3.5 0 0 1 7 0v10"/>
+            </svg>
+            <span class="memorize-label" data-i18n="memorize.short">حفظ</span>
           </button>
           <button id="book-reveal" class="icon-btn reveal-btn" type="button" data-i18n-aria="memorize.reveal" aria-label="أظهر الكلمة التالية" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5C21.27 7.61 17 4.5 12 4.5zm0 12a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
