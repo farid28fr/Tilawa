@@ -250,7 +250,6 @@ body.book-folded .chrome-toggle svg { transform: rotate(180deg); }
 body:has(#view-mushaf.active).book-folded .top-bar { display: none; }
 body:has(#view-mushaf.active).book-folded #view-mushaf .book-bar { display: none; }
 body:has(#view-mushaf.active).book-folded #view-mushaf { padding-top: env(safe-area-inset-top, 0px); }
-body.book-folded .mushaf-stage { height: clamp(240px, calc(100svh - 180px), 900px); }
 .bookmark { font-size: 18px; line-height: 1; }
 .bookmark[aria-pressed="true"] { color: var(--primary); }
 .memorize-btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
@@ -390,7 +389,19 @@ body.book-folded .mushaf-stage { height: clamp(240px, calc(100svh - 180px), 900p
 @media (min-width: 1000px), (orientation: landscape) and (min-height: 600px) {
   body { max-width: 1180px; }
 }
-/* La vue Livre n'a pas de bouton flottant : on lui rend l'espace du bas. */
+/* Vue Livre : le livre prend la hauteur laissée par les barres et s'arrête
+   juste au-dessus du bouton d'écoute (ancré au-dessus de la barre du bas).
+   Sans cela, sur un téléphone en paysage, « Arrêter » recouvre le texte. */
 main:has(#view-mushaf.active) {
-  padding-bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; padding-bottom: 0;
+}
+main:has(#view-mushaf.active) #view-mushaf {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  /* Place réservée au bouton d'écoute : barre du bas + 16 px de marge + 56 px
+     de bouton + 8 px de respiration. */
+  padding-bottom: calc(var(--bar-h) + 80px + env(safe-area-inset-bottom, 0px));
+}
+main:has(#view-mushaf.active) .mushaf-stage {
+  flex: 1; min-height: 0; height: auto;
 }
