@@ -119,10 +119,8 @@ document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach((btn) => {
 
 // Un appui dans la bande vide sous le livre replie la barre du bas ; un second la ramène.
 mainEl.addEventListener("click", (e) => {
-  const view = document.getElementById("view-mushaf");
-  if (!view?.classList.contains("active")) return;
-  // La bande vide appartient à la vue (padding), plus à `main` : on accepte les deux.
-  if (e.target !== mainEl && e.target !== view) return;
+  if (e.target !== mainEl) return;
+  if (!document.getElementById("view-mushaf")?.classList.contains("active")) return;
   const stage = document.getElementById("mushaf-stage");
   if (!stage || e.clientY < stage.getBoundingClientRect().bottom) return;
   document.body.classList.toggle("nav-hidden");

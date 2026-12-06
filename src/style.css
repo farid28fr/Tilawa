@@ -164,6 +164,15 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 .fab.recording { background: #B3261E; color: #fff; }
 .fab.recording svg { animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.2); } }
+/* Téléphone en paysage : le bouton flotte sur le bas du livre, où la place
+   manque. On le rend plus compact pour qu'il masque le moins de texte possible. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .fab {
+    height: 44px; padding-inline: 12px 16px; gap: 8px; font-size: 14px;
+    bottom: calc(var(--bar-h) + 12px + env(safe-area-inset-bottom, 0px));
+  }
+  .fab svg { width: 20px; height: 20px; }
+}
 
 .nav-bar {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 560px;
@@ -250,6 +259,7 @@ body.book-folded .chrome-toggle svg { transform: rotate(180deg); }
 body:has(#view-mushaf.active).book-folded .top-bar { display: none; }
 body:has(#view-mushaf.active).book-folded #view-mushaf .book-bar { display: none; }
 body:has(#view-mushaf.active).book-folded #view-mushaf { padding-top: env(safe-area-inset-top, 0px); }
+body.book-folded .mushaf-stage { height: clamp(240px, calc(100svh - 180px), 900px); }
 .bookmark { font-size: 18px; line-height: 1; }
 .bookmark[aria-pressed="true"] { color: var(--primary); }
 .memorize-btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
@@ -389,19 +399,8 @@ body:has(#view-mushaf.active).book-folded #view-mushaf { padding-top: env(safe-a
 @media (min-width: 1000px), (orientation: landscape) and (min-height: 600px) {
   body { max-width: 1180px; }
 }
-/* Vue Livre : le livre prend la hauteur laissée par les barres et s'arrête
-   juste au-dessus du bouton d'écoute (ancré au-dessus de la barre du bas).
-   Sans cela, sur un téléphone en paysage, « Arrêter » recouvre le texte. */
+/* Vue Livre : le bouton flottant chevauche le bas du livre, comme avant.
+   Il est simplement plus compact en paysage (voir `.fab`). */
 main:has(#view-mushaf.active) {
-  display: flex; flex-direction: column; padding-bottom: 0;
-}
-main:has(#view-mushaf.active) #view-mushaf {
-  flex: 1; min-height: 0;
-  display: flex; flex-direction: column;
-  /* Place réservée au bouton d'écoute : barre du bas + 16 px de marge + 56 px
-     de bouton + 8 px de respiration. */
-  padding-bottom: calc(var(--bar-h) + 80px + env(safe-area-inset-bottom, 0px));
-}
-main:has(#view-mushaf.active) .mushaf-stage {
-  flex: 1; min-height: 0; height: auto;
+  padding-bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
 }
