@@ -36,11 +36,11 @@ const bookReveal = $("book-reveal"), revealWordBtn = $("reveal-word"), chromeTog
 
 // Réglages
 const settingsDialog = $("settings") as unknown as HTMLDialogElement;
-const settingsClose = $("settings-close"), settingsLang = $("settings-lang");
+const settingsClose = $("settings-close"), settingsLang = $("settings-lang"), settingsLangValue = $("settings-lang-value");
 const themeSeg = $("theme-seg"), sizeSeg = $("size-seg");
 const tierSeg = $("tier-seg"), sensSeg = $("sens-seg"), selfSeg = $("self-seg");
 const wakeSeg = $("wake-seg"), scrollSeg = $("scroll-seg"), tarawihSeg = $("tarawih-seg"), bookStyleSeg = $("book-style-seg"), settingsIntro = $("settings-intro");
-const installSetting = $("install-setting"), installBtn = $("install-btn"), installNote = $("install-note");
+const installSetting = $("install-setting"), installBtn = $("install-btn"), installLabel = $("install-btn-label"), installNote = $("install-note");
 
 // Introduction (première visite)
 const onboarding = $("onboarding") as unknown as HTMLDialogElement;
@@ -1410,6 +1410,10 @@ function setPressed(container: HTMLElement, attr: string, value: string) {
   for (const b of container.querySelectorAll<HTMLButtonElement>(`[${attr}]`))
     b.setAttribute("aria-pressed", String(b.getAttribute(attr) === value));
 }
+/** Met l'interrupteur d'un réglage booléen dans l'état voulu. */
+function setSwitch(container: HTMLElement, on: boolean) {
+  container.querySelector<HTMLButtonElement>(".switch")?.setAttribute("aria-checked", String(on));
+}
 
 /** Plie ou déplie l'en-tête et la barre du livre (la poignée reste sur le livre). */
 function syncChromeUi() {
@@ -1426,12 +1430,12 @@ function syncSettingsUi() {
   setPressed(sizeSeg, "data-size-choice", getQuranSize());
   setPressed(tierSeg, "data-tier", getModelTier());
   setPressed(sensSeg, "data-sens", getSensitivity());
-  setPressed(selfSeg, "data-self", getSelfCorrections() ? "on" : "off");
-  setPressed(wakeSeg, "data-wake", getWakeLock() ? "on" : "off");
-  setPressed(scrollSeg, "data-scroll", getAutoScroll() ? "on" : "off");
-  setPressed(tarawihSeg, "data-tarawih", getTarawih() ? "on" : "off");
+  setSwitch(selfSeg, getSelfCorrections());
+  setSwitch(wakeSeg, getWakeLock());
+  setSwitch(scrollSeg, getAutoScroll());
+  setSwitch(tarawihSeg, getTarawih());
   setPressed(bookStyleSeg, "data-book-style", getBookStyle());
-  settingsLang.textContent = getLang() === "ar" ? "Français" : "العربية";
+  settingsLangValue.textContent = getLang() === "ar" ? "Français" : "العربية";
 }
 
 themeSeg.addEventListener("click", (e) => {
@@ -1464,32 +1468,26 @@ sensSeg.addEventListener("click", (e) => {
   setSensitivity(b.dataset.sens as Sensitivity);
   syncSettingsUi();
 });
-selfSeg.addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-self]");
-  if (!b) return;
-  setSelfCorrections(b.dataset.self === "on");
-  syncSettingsUi();
-});
-wakeSeg.addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-wake]");
-  if (!b) return;
-  const on = b.dataset.wake === "on";
-  setWakeLock(on);
-  if (on) void acquireWakeLock();
-  else releaseWakeLock();
-  syncSettingsUi();
-});
-scrollSeg.addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-scroll]");
-  if (!b) return;
-  setAutoScroll(b.dataset.scroll === "on");
-  syncSettingsUi();
-});
-tarawihSeg.addEventListener("click", (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-tarawih]");
-  if (!b) return;
-  setTarawih(b.dataset.tarawih === "on");
-  if (!getTarawih()) fatihaActive = false;
+// Un appui sur la ligne entière (ou sur l'interrupteur) bascule le réglage.
+settingsDialog.addEventListener("click", (e) => {
+  const row = (e.target as HTMLElement).closest<HTMLElement>(".setting-row");
+  const sw = row?.querySelector<HTMLButtonElement>(".switch");
+  if (!row || !sw) return;
+  const on = sw.getAttribute("aria-checked") !== "true";
+  switch (sw.dataset.switch) {
+    case "self": setSelfCorrections(on); break;
+    case "wake":
+      setWakeLock(on);
+      if (on) void acquireWakeLock();
+      else releaseWakeLock();
+      break;
+    case "scroll": setAutoScroll(on); break;
+    case "tarawih":
+      setTarawih(on);
+      if (!on) fatihaActive = false;
+      break;
+    default: return;
+  }
   syncSettingsUi();
 });
 bookStyleSeg.addEventListener("click", (e) => {
@@ -1579,14 +1577,14 @@ function syncInstallUi() {
   if (!show) return;
   if (installPrompt) {
     installBtn.hidden = false;
-    installBtn.textContent = t("install.now");
+    installLabel.textContent = t("install.now");
     installNote.textContent = t("install.androidNote");
   } else if (isIOS()) {
     installBtn.hidden = true;
     installNote.textContent = t("install.iosNote");
   } else {
     installBtn.hidden = false;
-    installBtn.textContent = t("install.how");
+    installLabel.textContent = t("install.how");
     installNote.textContent = t("install.manualNote");
   }
 }

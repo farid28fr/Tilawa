@@ -117,6 +117,11 @@ const DICT: Record<string, Entry> = {
 
   "settings.title": { ar: "الإعدادات", fr: "Réglages" },
   "settings.close": { ar: "إغلاق", fr: "Fermer" },
+  "settings.groupAppearance": { ar: "المظهر والمصحف", fr: "Apparence et mushaf" },
+  "settings.groupRecitation": { ar: "التلاوة والكشف الصوتي", fr: "Récitation et détection vocale" },
+  "settings.groupReading": { ar: "تجربة القراءة والصلاة", fr: "Lecture et prière" },
+  "settings.groupApp": { ar: "التطبيق واللغة", fr: "Application et langue" },
+  "settings.replay": { ar: "إعادة العرض", fr: "Revoir" },
   "settings.theme": { ar: "المظهر", fr: "Thème" },
   "settings.system": { ar: "النظام", fr: "Système" },
   "settings.light": { ar: "فاتح", fr: "Clair" },
@@ -169,7 +174,6 @@ const DICT: Record<string, Entry> = {
     fr: "Ouvrez le menu ⋮ de Chrome puis « Installer l’application ».",
   },
   "settings.intro": { ar: "الجولة التعريفية", fr: "Introduction" },
-  "settings.replayIntro": { ar: "إعادة عرض الجولة", fr: "Revoir l’introduction" },
 
   "onboarding.welcome": { ar: "مرحبًا بك في تلاوة", fr: "Bienvenue dans Tilawa" },
   "onboarding.micTitle": { ar: "ميكروفونك يكفي", fr: "Ton micro suffit" },
