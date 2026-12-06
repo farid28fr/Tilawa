@@ -511,8 +511,54 @@ html[dir="ltr"] .row-chevron { transform: rotate(180deg); }
 @media (min-width: 1000px), (orientation: landscape) and (min-height: 600px) {
   body { max-width: 1180px; }
 }
-/* Vue Livre : le bouton flottant chevauche le bas du livre, comme avant.
-   Il est simplement plus compact en paysage (voir `.fab`). */
+/* Vue Livre : le livre prend toute la hauteur disponible et le bouton de
+   récitation flotte sur son bord ; le menu du bas devient un dock translucide
+   posé sur le livre. S'applique à tous les écrans (mobile, tablette, bureau).
+   En dessous de 520 px de haut (téléphone en paysage), on garde l'ancien
+   agencement compact, où le menu reste une barre pleine en bas. */
 main:has(#view-mushaf.active) {
   padding-bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-height: 520px) {
+  main:has(#view-mushaf.active) {
+    padding-bottom: 0; overflow: hidden;
+  }
+  #view-mushaf.active {
+    display: flex; flex-direction: column; height: 100%;
+  }
+  #view-mushaf .mushaf-stage {
+    flex: 1 1 0; height: auto; min-height: 0;
+    border-radius: var(--r-l) var(--r-l) 0 0;
+  }
+  /* Le livre s'arrête un peu au-dessus du dock, pour que le menu et le bouton
+     ne recouvrent que la marge basse de la page (jamais le texte). */
+  #view-mushaf .mushaf { bottom: 80px; }
+
+  /* Menu du bas : un dock translucide posé sur le livre. */
+  body:has(#view-mushaf.active) .nav-bar {
+    width: min(calc(100% - 32px), 600px); max-width: 600px;
+    height: 68px; padding-bottom: 0;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    border: 1px solid color-mix(in srgb, var(--outline) 18%, transparent);
+    border-radius: 20px; overflow: hidden;
+    background: color-mix(in srgb, var(--surface-container) 86%, transparent);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  }
+  body:has(#view-mushaf.active).nav-hidden .nav-bar {
+    transform: translate(-50%, calc(100% + 24px));
+  }
+
+  /* Le bouton de récitation flotte au-dessus du menu, sur le bord du livre. */
+  body:has(#view-mushaf.active) .fab {
+    inset-inline-end: max(16px, calc(50% - 574px));
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Grand bureau : la double page a de la marge latérale, on la laisse remplir
+   davantage la hauteur en réduisant la réserve verticale du livre. */
+@media (min-width: 1200px) {
+  #view-mushaf .mushaf { --book-vpad: 40px; }
 }
