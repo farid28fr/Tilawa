@@ -11,6 +11,8 @@
   --quran-scale: 1;
   --r-xl: 28px; --r-l: 16px;
   --bar-h: 80px;
+  /* Dock du menu (en vue Livre) : hauteur et marge depuis le bas. */
+  --dock-h: 68px; --dock-b: 12px;
   /* Pastille des contrôles segmentés : menthe sur fond sombre, comme la maquette. */
   --pill-bg: #A7F2D0; --pill-fg: #002116;
   font-family: Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -513,49 +515,70 @@ html[dir="ltr"] .row-chevron { transform: rotate(180deg); }
 }
 /* Vue Livre : le livre prend toute la hauteur disponible et le bouton de
    récitation flotte sur son bord ; le menu du bas devient un dock translucide
-   posé sur le livre. S'applique à tous les écrans (mobile, tablette, bureau).
-   En dessous de 520 px de haut (téléphone en paysage), on garde l'ancien
-   agencement compact, où le menu reste une barre pleine en bas. */
+   posé sur le livre, repliable avec une petite flèche (comme celle du haut).
+   S'applique à tous les écrans (mobile, tablette, bureau). */
 main:has(#view-mushaf.active) {
-  padding-bottom: calc(var(--bar-h) + 16px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: 0; overflow: hidden;
 }
-@media (min-height: 520px) {
-  main:has(#view-mushaf.active) {
-    padding-bottom: 0; overflow: hidden;
-  }
-  #view-mushaf.active {
-    display: flex; flex-direction: column; height: 100%;
-  }
-  #view-mushaf .mushaf-stage {
-    flex: 1 1 0; height: auto; min-height: 0;
-    border-radius: var(--r-l) var(--r-l) 0 0;
-  }
-  /* Le livre s'arrête un peu au-dessus du dock, pour que le menu et le bouton
-     ne recouvrent que la marge basse de la page (jamais le texte). */
-  #view-mushaf .mushaf { bottom: 80px; }
-
-  /* Menu du bas : un dock translucide posé sur le livre. */
-  body:has(#view-mushaf.active) .nav-bar {
-    width: min(calc(100% - 32px), 600px); max-width: 600px;
-    height: 68px; padding-bottom: 0;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    border: 1px solid color-mix(in srgb, var(--outline) 18%, transparent);
-    border-radius: 20px; overflow: hidden;
-    background: color-mix(in srgb, var(--surface-container) 86%, transparent);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
-    backdrop-filter: blur(14px) saturate(1.2);
-    -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  }
-  body:has(#view-mushaf.active).nav-hidden .nav-bar {
-    transform: translate(-50%, calc(100% + 24px));
-  }
-
-  /* Le bouton de récitation flotte au-dessus du menu, sur le bord du livre. */
-  body:has(#view-mushaf.active) .fab {
-    inset-inline-end: max(16px, calc(50% - 574px));
-    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-  }
+#view-mushaf.active {
+  display: flex; flex-direction: column; height: 100%;
 }
+#view-mushaf .mushaf-stage {
+  flex: 1 1 0; height: auto; min-height: 0;
+  border-radius: var(--r-l) var(--r-l) 0 0;
+}
+/* Le livre s'arrête au-dessus du dock quand le menu est visible, et descend
+   jusqu'en bas quand il est replié, pour ne jamais recouvrir le texte. */
+#view-mushaf .mushaf { bottom: calc(var(--dock-b) + var(--dock-h)); }
+body:has(#view-mushaf.active).nav-hidden #view-mushaf .mushaf { bottom: 0; }
+
+/* Menu du bas : un dock translucide posé sur le livre. */
+body:has(#view-mushaf.active) .nav-bar {
+  width: min(calc(100% - 32px), 600px); max-width: 600px;
+  height: var(--dock-h); padding-bottom: 0;
+  bottom: calc(var(--dock-b) + env(safe-area-inset-bottom, 0px));
+  border: 1px solid color-mix(in srgb, var(--outline) 18%, transparent);
+  border-radius: 20px; overflow: hidden;
+  background: color-mix(in srgb, var(--surface-container) 86%, transparent);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+body:has(#view-mushaf.active).nav-hidden .nav-bar {
+  transform: translate(-50%, calc(100% + 24px));
+}
+
+/* Le bouton de récitation flotte au-dessus du menu, sur le bord du livre,
+   et redescend au bord quand le menu est replié. */
+body:has(#view-mushaf.active) .fab {
+  inset-inline-end: max(16px, calc(50% - 574px));
+  bottom: calc(var(--dock-b) + var(--dock-h) + 8px + env(safe-area-inset-bottom, 0px));
+  transition: bottom .3s cubic-bezier(.4, 0, .2, 1);
+}
+body:has(#view-mushaf.active).nav-hidden .fab {
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Poignée du menu (en bas) : replie/déplie la barre du bas, comme celle du haut. */
+.nav-toggle {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 7;
+  display: none; place-items: center; width: 46px; height: 22px; padding: 0;
+  bottom: calc(var(--dock-b) + var(--dock-h) + 2px + env(safe-area-inset-bottom, 0px));
+  border: 0; border-radius: 11px 11px 0 0; background: rgb(0 0 0 / 0.26); color: #fff;
+  opacity: 0.55; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.18s ease, background 0.18s ease, bottom .3s cubic-bezier(.4, 0, .2, 1);
+}
+body:has(#view-mushaf.active) .nav-toggle { display: grid; }
+.nav-toggle:hover, .nav-toggle:focus-visible { opacity: 1; background: rgb(0 0 0 / 0.45); }
+.nav-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.nav-toggle svg {
+  width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4;
+  stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s ease;
+}
+body:has(#view-mushaf.active).nav-hidden .nav-toggle {
+  bottom: calc(var(--dock-b) + env(safe-area-inset-bottom, 0px));
+}
+body:has(#view-mushaf.active).nav-hidden .nav-toggle svg { transform: rotate(180deg); }
 
 /* Grand bureau : la double page a de la marge latérale, on la laisse remplir
    davantage la hauteur en réduisant la réserve verticale du livre. */

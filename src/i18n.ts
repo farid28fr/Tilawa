@@ -75,6 +75,8 @@ const DICT: Record<string, Entry> = {
   "nav.book": { ar: "الكتاب", fr: "Livre" },
   "nav.favorites": { ar: "المفضلة", fr: "Favoris" },
   "nav.history": { ar: "السجل", fr: "Historique" },
+  "nav.hide": { ar: "إخفاء القائمة السفلية", fr: "Masquer le menu du bas" },
+  "nav.show": { ar: "إظهار القائمة السفلية", fr: "Afficher le menu du bas" },
 
   "state.acquiring": { ar: "جارٍ تحديد موضعك…", fr: "Recherche de ta position…" },
   "state.locked": { ar: "تم تحديد الموضع", fr: "Position trouvée" },

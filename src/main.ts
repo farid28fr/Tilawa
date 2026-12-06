@@ -33,6 +33,7 @@ const bookAyah = $("book-ayah") as unknown as HTMLSelectElement;
 const bookPrev = $("book-prev"), bookNext = $("book-next");
 const bookPage = $("book-page"), bookBookmark = $("book-bookmark"), bookMemorize = $("book-memorize");
 const bookReveal = $("book-reveal"), revealWordBtn = $("reveal-word"), chromeToggle = $("chrome-toggle");
+const navToggle = $("nav-toggle");
 
 // Réglages
 const settingsDialog = $("settings") as unknown as HTMLDialogElement;
@@ -100,13 +101,31 @@ function setStatus(key: StatusKey, opts: { pct?: number; live?: boolean } = {}) 
 let suppressFollow = false;
 const goTo = (view: string) =>
   (document.querySelector(`[data-view="${view}"]`) as HTMLButtonElement).click();
+
+/** Replie ou déplie le menu du bas, et adapte la poignée. */
+function setNavHidden(hidden: boolean) {
+  document.body.classList.toggle("nav-hidden", hidden);
+  const label = t(hidden ? "nav.show" : "nav.hide");
+  navToggle.setAttribute("aria-expanded", String(!hidden));
+  navToggle.setAttribute("aria-label", label);
+  navToggle.title = label;
+}
+
+// Téléphone en paysage : le menu se cache de lui-même pour laisser toute la place au livre.
+const shortLandscape = matchMedia("(orientation: landscape) and (max-height: 520px)");
+const applyShortLandscape = () => setNavHidden(shortLandscape.matches);
+shortLandscape.addEventListener("change", applyShortLandscape);
+applyShortLandscape();
+
 document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach((btn) => {
   btn.addEventListener("click", () => {
-    // Changer de vue ramène toujours la barre du bas, même si elle était repliée.
-    document.body.classList.remove("nav-hidden");
+    // Changer de vue ramène la barre du bas, sauf en paysage sur le livre,
+    // où elle se replie aussitôt pour ne pas masquer la page.
+    const toBook = btn.dataset.view === "view-mushaf";
+    setNavHidden(shortLandscape.matches && toBook);
     document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b === btn));
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === btn.dataset.view));
-    if (btn.dataset.view === "view-mushaf") {
+    if (toBook) {
       void ensureMushaf().then((book) => {
         if (!book) return;
         // Un saut explicite (favori, récap) ne doit pas être écrasé par la dernière position.
@@ -117,13 +136,18 @@ document.querySelectorAll<HTMLButtonElement>(".nav-item").forEach((btn) => {
   });
 });
 
+// La poignée du bas replie/déplie le menu (comme celle du haut pour l'en-tête).
+navToggle.addEventListener("click", () => {
+  setNavHidden(!document.body.classList.contains("nav-hidden"));
+});
+
 // Un appui dans la bande vide sous le livre replie la barre du bas ; un second la ramène.
 mainEl.addEventListener("click", (e) => {
   if (e.target !== mainEl) return;
   if (!document.getElementById("view-mushaf")?.classList.contains("active")) return;
   const stage = document.getElementById("mushaf-stage");
   if (!stage || e.clientY < stage.getBoundingClientRect().bottom) return;
-  document.body.classList.toggle("nav-hidden");
+  setNavHidden(!document.body.classList.contains("nav-hidden"));
 });
 
 // ---------- Texte du mushaf (public/models/zipformer_quran.json) ----------
@@ -1536,6 +1560,7 @@ function refreshLang() {
   syncMemorizeUi();
   syncSettingsUi();
   syncChromeUi();
+  setNavHidden(document.body.classList.contains("nav-hidden"));
   syncInstallUi();
   renderHistory();
   renderFavorites();
