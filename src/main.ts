@@ -291,6 +291,7 @@ const fieldReady = fetch("/field.json")
   .catch(() => {});
 
 const BOOK_PAGE_KEY = "tilawa:bookPage";
+const LAST_WORD_KEY = "tilawa:lastWord";
 const BOOKMARKS_KEY = "tilawa:bookmarks";
 const LEGACY_BOOKMARK_KEY = "tilawa:bookmark";
 
@@ -349,11 +350,12 @@ function ensureMushaf(): Promise<Mushaf | null> {
       } catch (err) {
         console.warn("Texte complet du mushaf indisponible :", err);
       }
+      // On lit la position AVANT de remplir la barre : `syncBookUi` réécrit la page.
+      const resume = readResumePosition(book);
       // La barre se remplit tout de suite : la restauration de page tourne une
       // animation qui peut attendre que l'onglet redevienne visible.
       syncBookUi();
-      void restoreBookPosition(book).then(() => syncBookUi());
-      syncBookToLastWord(book);
+      void restoreBookPosition(book, resume).then(() => syncBookUi());
       renderFavorites();
       return book;
     } catch (err) {
@@ -367,10 +369,56 @@ function ensureMushaf(): Promise<Mushaf | null> {
   return bookPromise;
 }
 
-/** Rouvre le livre là où le lecteur l'avait laissé. */
-async function restoreBookPosition(book: Mushaf) {
+/** Position de reprise lue au démarrage (avant que la barre ne réécrive la page). */
+interface ResumePosition { page: number; word: WordPos | null }
+
+/** Dernière position de récitation enregistrée, si elle est plausible. */
+function loadLastWord(): WordPos | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(LAST_WORD_KEY) ?? "null");
+    if (!p) return null;
+    const surah = Number(p.surah), ayah = Number(p.ayah), word = Number(p.word);
+    if (!Number.isInteger(surah) || surah < 1 || surah > 114) return null;
+    if (!Number.isInteger(ayah) || ayah < 1) return null;
+    if (!Number.isInteger(word) || word < 1) return null;
+    if (field && ayah > (field.ayahs[surah - 1] ?? 0)) return null;
+    if (ref) {
+      const count = verseWords(surah, ayah).length;
+      if (!count || word > count) return null;
+    }
+    return { surah, ayah, word };
+  } catch { return null; }
+}
+
+/** Retient le mot en cours : il servira à rouvrir le livre au même endroit. */
+function saveLastWord(p: WordPos) {
+  try { localStorage.setItem(LAST_WORD_KEY, JSON.stringify(p)); } catch { /* privé */ }
+  // La page de reprise suit la récitation, même si le livre est sur un autre onglet.
+  const page = mushroom?.pageOfAyah(p.surah, p.ayah);
+  if (page) rememberPage(page);
+}
+
+/** Lit la position à reprendre avant que l'interface ne réécrive la page. */
+function readResumePosition(book: Mushaf): ResumePosition {
   let page = 0;
   try { page = Number(localStorage.getItem(BOOK_PAGE_KEY) ?? 0); } catch { /* privé */ }
+  const word = loadLastWord();
+  // Le mot n'est repris que s'il est sur la page mémorisée ; sinon le lecteur a
+  // tourné la page à la main après sa dernière récitation.
+  return { page, word: word && page && book.pageOfAyah(word.surah, word.ayah) === page ? word : null };
+}
+
+/** Rouvre le livre là où le lecteur l'avait laissé (au mot près quand on le connaît). */
+async function restoreBookPosition(book: Mushaf, resume: ResumePosition) {
+  if (resume.word) {
+    lastWord = resume.word;
+    await book.lock(book.index(resume.word.surah, resume.word.ayah));
+    // Curseur seul : on montre où on s'était arrêté sans rallumer les mots d'avant.
+    const w = displayIndex(resume.word.surah, resume.word.ayah, resume.word.word);
+    book.cursor(resume.word.surah, resume.word.ayah, w);
+    return;
+  }
+  const page = resume.page;
   if (!page || page < 2 || page > book.pageCount) return;
   const { surah, ayah } = book.verseAtPage(page);
   await book.lock(book.index(surah, ayah));
@@ -834,6 +882,7 @@ function advanceToNextSurah(book: Mushaf, w: WordPos): boolean {
   if (to !== from && !book.visiblePages().includes(to)) return false;
   const wi = displayIndex(next.surah, next.ayah, next.word);
   lastWord = next;
+  saveLastWord(next);
   void book.lock(book.index(next.surah, next.ayah));
   if (memorizePage !== null) book.cursor(next.surah, next.ayah, wi);
   else book.follow(next.surah, next.ayah, wi);
@@ -1057,6 +1106,7 @@ function onEvent(e: any) {
   if (e.state === "locked" && w) {
     const key = `${w.surah}:${w.ayah}`;
     lastWord = w;
+    saveLastWord(w);
     sessionHadLock = true;
     onEngineWord(w, cand?.span);
     if (key !== current) { current = key; showVerse(w.surah, w.ayah); }
