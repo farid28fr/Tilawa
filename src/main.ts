@@ -279,6 +279,8 @@ let bookPromise: Promise<Mushaf | null> | null = null;
 let bookError = false;
 let quranText: QuranText | null = null;
 let lastWord: { surah: number; ayah: number; word: number } | null = null;
+/** Le livre rejoint la position mémorisée : tant qu'il n'y est pas, on ne réécrit pas la page. */
+let restoring = true;
 /** Page quittée par le tour automatique de fin de page (voir `followBook`). */
 let autoTurnedFrom: number | null = null;
 
@@ -355,11 +357,12 @@ function ensureMushaf(): Promise<Mushaf | null> {
       // La barre se remplit tout de suite : la restauration de page tourne une
       // animation qui peut attendre que l'onglet redevienne visible.
       syncBookUi();
-      void restoreBookPosition(book, resume).then(() => syncBookUi());
+      void restoreBookPosition(book, resume).catch(() => {}).finally(() => { restoring = false; syncBookUi(); });
       renderFavorites();
       return book;
     } catch (err) {
       console.warn("Livre indisponible :", err);
+      restoring = false;
       bookError = true;
       mushafNote.hidden = false;
       mushafNote.textContent = t("book.error");
@@ -547,7 +550,7 @@ function syncBookUi() {
     syncSelects(surah, ayah);
   }
   updateBookmark(page);
-  rememberPage(page);
+  if (!restoring) rememberPage(page);
   if (memorizePage !== null) setMemorizePage(page);
 }
 
