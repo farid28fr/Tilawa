@@ -810,6 +810,40 @@ function autoTurnPage(book: Mushaf, w: WordPos): number | null {
   return page;
 }
 
+/** Vrai si `p` est le dernier mot de sa sourate (index de référence, 1-based). */
+function isSurahEnd(p: WordPos): boolean {
+  const surah = ref?.surahs.find((s) => s.n === p.surah);
+  const last = surah?.ayahs[surah.ayahs.length - 1];
+  return !!last && p.ayah === last.n && p.word >= last.w.length;
+}
+
+/**
+ * Fin de sourate au milieu d'une page : la sourate suivante commence sous les
+ * yeux, mais le moteur peut rester sur le dernier mot (la basmala ne fait pas
+ * partie de sa référence). On déplace le repère sur son premier mot pour que
+ * le récitateur voie tout de suite ce qu'il doit lire.
+ * Renvoie vrai si le repère a été avancé.
+ */
+function advanceToNextSurah(book: Mushaf, w: WordPos): boolean {
+  if (w.surah >= 114 || !isSurahEnd(w)) return false;
+  const next: WordPos = { surah: w.surah + 1, ayah: 1, word: 1 };
+  // La sourate suivante doit être sous les yeux : même page sur un téléphone,
+  // page voisine sur une double page. Sinon `autoTurnPage` tourne la page.
+  const from = book.pageOfAyah(w.surah, w.ayah);
+  const to = book.pageOfAyah(next.surah, next.ayah);
+  if (to !== from && !book.visiblePages().includes(to)) return false;
+  const wi = displayIndex(next.surah, next.ayah, next.word);
+  lastWord = next;
+  void book.lock(book.index(next.surah, next.ayah));
+  if (memorizePage !== null) book.cursor(next.surah, next.ayah, wi);
+  else book.follow(next.surah, next.ayah, wi);
+  // Le texte et les sélecteurs suivent la sourate en cours de lecture.
+  showVerse(next.surah, next.ayah, false);
+  if (field) syncSelects(next.surah, next.ayah);
+  if (memorizePage !== null) revealNext = nextHidden();
+  return true;
+}
+
 function followBook(e: any) {
   const book = mushroom;
   if (!book) return;
@@ -1035,6 +1069,10 @@ function onEvent(e: any) {
     if (!current && e.expected) showVerse(e.expected.surah, e.expected.ayah, false);
   }
   followBook(e);
+  // Fin de sourate sur la même page : le moteur peut rester bloqué sur le
+  // dernier mot (la basmala n'est pas dans sa référence). On amène tout de
+  // suite le repère au premier mot de la sourate suivante, sous les yeux.
+  if (e.state === "locked" && w && mushroom) advanceToNextSurah(mushroom, w);
 }
 
 // ---------- Moteur ----------
