@@ -1398,8 +1398,8 @@ let listening = false;
 
 function setUi(on: boolean) {
   listening = on;
-  // Pendant la récitation, l'en-tête et le menu du bas se replient pour laisser
-  // la place au livre (la barre du livre reste accessible pour la mémorisation).
+  // Pendant la récitation, l'en-tête, la barre du livre et le menu du bas se
+  // replient pour laisser toute la place au livre.
   document.body.classList.toggle("reciting", on);
   fab.classList.toggle("recording", on);
   fabLabel.textContent = on ? t("fab.stop") : t("fab.listen");
