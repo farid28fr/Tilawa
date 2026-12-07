@@ -7,7 +7,7 @@ import { createMushaf, type Mushaf } from "./mushaf";
 import { displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
 import { applyLang, getLang, locale, num, onLangChange, t, toggleLang } from "./i18n";
 import {
-  getAutoScroll, getBookFolded, getBookStyle, getErrorSound, getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTarawih, getTheme, getWakeLock,
+  getAutoScroll, getBookStyle, getErrorSound, getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTarawih, getTheme, getWakeLock,
   initPrefs, setAutoScroll, setBookFolded, setBookStyle, setErrorSound, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTarawih, setTheme, setWakeLock,
   type BookStyle, type ModelTier, type QuranSize, type Sensitivity, type Theme,
 } from "./prefs";
@@ -34,6 +34,11 @@ const bookPrev = $("book-prev"), bookNext = $("book-next");
 const bookPage = $("book-page"), bookBookmark = $("book-bookmark"), bookMemorize = $("book-memorize");
 const bookReveal = $("book-reveal"), bookRevealVerse = $("book-reveal-verse"), revealWordBtn = $("reveal-word"), revealVerseBtn = $("reveal-verse"), chromeToggle = $("chrome-toggle");
 const navToggle = $("nav-toggle");
+
+/** État courant du repli de l'en-tête et de la barre du livre.
+ *  L'app s'ouvre toujours avec les menus visibles ; le repli automatique de la
+ *  récitation est temporaire et la poignée permet de le défaire à tout moment. */
+let chromeFolded = false;
 
 // Réglages
 const settingsDialog = $("settings") as unknown as HTMLDialogElement;
@@ -654,8 +659,8 @@ bookBookmark.addEventListener("click", () => {
   renderFavorites();
 });
 chromeToggle.addEventListener("click", () => {
-  setBookFolded(!getBookFolded());
-  syncChromeUi();
+  // Geste explicite (y compris pendant la récitation) : on l'applique aussitôt.
+  applyChromeFolded(!chromeFolded, true);
 });
 
 // ---------- Mode mémorisation : réciter la page affichée ----------
@@ -1398,9 +1403,6 @@ let listening = false;
 
 function setUi(on: boolean) {
   listening = on;
-  // Pendant la récitation, l'en-tête, la barre du livre et le menu du bas se
-  // replient pour laisser toute la place au livre.
-  document.body.classList.toggle("reciting", on);
   fab.classList.toggle("recording", on);
   fabLabel.textContent = on ? t("fab.stop") : t("fab.listen");
   fabIcon.setAttribute("d", on ? ICON_STOP : ICON_MIC);
@@ -1408,12 +1410,15 @@ function setUi(on: boolean) {
   micMeter.hidden = !on;
   if (on) {
     void acquireWakeLock();
+    // L'écoute commence : on replie l'en-tête, la barre du livre et le menu du bas.
+    // Repli temporaire : la poignée du haut permet de redéplier à tout moment.
+    applyChromeFolded(true, false);
     setNavHidden(true);
   }
   if (!on) {
     releaseWakeLock();
     setMicLevel(-100);
-    // Fin de séance : on remontre tout le texte et on redéplie le menu du bas.
+    // Fin de séance : on remontre le texte et on rétablit le choix enregistré.
     mushroom?.veil(false);
     verseText.classList.remove("veiled");
     recited.clear();
@@ -1421,6 +1426,8 @@ function setUi(on: boolean) {
     lastEnginePos = null;
     autoTurnedFrom = null;
     fatihaActive = false;
+    // Fin de séance : on remontre l'en-tête et la barre du livre.
+    applyChromeFolded(false, false);
     applyShortLandscape();
   }
   syncRevealUi();
@@ -1608,9 +1615,19 @@ function setSwitch(container: HTMLElement, on: boolean) {
   container.querySelector<HTMLButtonElement>(".switch")?.setAttribute("aria-checked", String(on));
 }
 
+/** Applique le repli de l'en-tête et de la barre du livre.
+ *  Le repli automatique de la récitation n'est jamais enregistré : les menus
+ *  restent dépliés à l'ouverture suivante. `persist` vise le geste explicite
+ *  et l'initialisation. */
+function applyChromeFolded(folded: boolean, persist: boolean) {
+  chromeFolded = folded;
+  if (persist) setBookFolded(folded);
+  syncChromeUi();
+}
+
 /** Plie ou déplie l'en-tête et la barre du livre (la poignée reste sur le livre). */
 function syncChromeUi() {
-  const folded = getBookFolded();
+  const folded = chromeFolded;
   document.body.classList.toggle("book-folded", folded);
   const label = t(folded ? "book.unfold" : "book.fold");
   chromeToggle.setAttribute("aria-expanded", String(!folded));
@@ -1812,6 +1829,8 @@ window.addEventListener("appinstalled", () => {
 langToggle.addEventListener("click", toggleLang);
 
 initPrefs();
+// À l'ouverture, l'en-tête et la barre du livre sont toujours dépliés.
+applyChromeFolded(false, true);
 applyLang();
 onLangChange(refreshLang);
 refreshLang();
