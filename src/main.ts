@@ -196,21 +196,24 @@ function ensureAudio() {
     if (audioCtx.state === "suspended") void audioCtx.resume();
   } catch { audioCtx = null; }
 }
-/** Petit bip d'erreur : deux tons descendants, brefs et discrets. */
-function playErrorSound() {
+/** Petit signal sonore : doux à la suspicion (ambre), plus marqué à la confirmation. */
+function playErrorSound(kind: "suspected" | "confirmed" = "confirmed") {
   if (!getErrorSound()) return;
   try {
     ensureAudio();
     if (!audioCtx) return;
     const t = audioCtx.currentTime + 0.01;
-    const steps: [number, number, number][] = [[220, 0, 0.09], [185, 0.1, 0.14]];
+    const steps: [number, number, number][] = kind === "confirmed"
+      ? [[262, 0, 0.1], [196, 0.11, 0.16]]
+      : [[330, 0, 0.09]];
+    const peak = kind === "confirmed" ? 0.26 : 0.14;
     for (const [freq, start, dur] of steps) {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = "sine";
+      osc.type = "triangle";
       osc.frequency.value = freq;
       gain.gain.setValueAtTime(0.0001, t + start);
-      gain.gain.exponentialRampToValueAtTime(0.16, t + start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(peak, t + start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + start + dur);
       osc.connect(gain).connect(audioCtx.destination);
       osc.start(t + start);
@@ -275,8 +278,8 @@ function markMistake(e: any) {
   const key = `${loc.surah}:${loc.ayah}:${loc.word}`;
   const on = e.state === "suspected" || e.state === "confirmed";
   if (on) {
-    // Un mot confirmé fautif : petit signal sonore, sans interrompre la lecture.
-    if (e.state === "confirmed") playErrorSound();
+    // Un mot fautif : signal sonore dès la suspicion (ambre) et à la confirmation.
+    if (e.state === "suspected" || e.state === "confirmed") playErrorSound(e.state);
     mistakes.set(key, { surah: loc.surah, ayah: loc.ayah, word: loc.word, cls: e.errorClass, state: e.state });
     // Un mot fautif ne compte pas comme récité : il reste marqué, mais pas acquis.
     recited.delete(key);
