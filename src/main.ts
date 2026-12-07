@@ -1398,16 +1398,22 @@ let listening = false;
 
 function setUi(on: boolean) {
   listening = on;
+  // Pendant la récitation, l'en-tête et le menu du bas se replient pour laisser
+  // la place au livre (la barre du livre reste accessible pour la mémorisation).
+  document.body.classList.toggle("reciting", on);
   fab.classList.toggle("recording", on);
   fabLabel.textContent = on ? t("fab.stop") : t("fab.listen");
   fabIcon.setAttribute("d", on ? ICON_STOP : ICON_MIC);
   setStatus(on ? "status.listening" : "status.ready", { live: on });
   micMeter.hidden = !on;
-  if (on) void acquireWakeLock();
+  if (on) {
+    void acquireWakeLock();
+    setNavHidden(true);
+  }
   if (!on) {
     releaseWakeLock();
     setMicLevel(-100);
-    // Fin de séance : on remontre tout le texte.
+    // Fin de séance : on remontre tout le texte et on redéplie le menu du bas.
     mushroom?.veil(false);
     verseText.classList.remove("veiled");
     recited.clear();
@@ -1415,6 +1421,7 @@ function setUi(on: boolean) {
     lastEnginePos = null;
     autoTurnedFrom = null;
     fatihaActive = false;
+    applyShortLandscape();
   }
   syncRevealUi();
 }
