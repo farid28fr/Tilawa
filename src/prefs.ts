@@ -92,7 +92,8 @@ export function setModelTier(tier: ModelTier) {
 }
 
 export function getSensitivity(): Sensitivity {
-  return readChoice(SENS_KEY, ["prudent", "normal", "reactif"] as const, "normal");
+  // « prudent » par défaut : moins de fausses alertes et un repère plus stable.
+  return readChoice(SENS_KEY, ["prudent", "normal", "reactif"] as const, "prudent");
 }
 
 export function setSensitivity(s: Sensitivity) {

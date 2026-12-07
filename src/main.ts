@@ -289,6 +289,8 @@ function markMistake(e: any) {
       recited.add(key);
       mushroom?.recite(loc.surah, loc.ayah, displayIndex(loc.surah, loc.ayah, loc.word));
     }
+    // La faute est levée : rattrape les mots déjà entendus qui étaient bloqués derrière.
+    revealUpToEngine();
   }
   mushroom?.mark(loc.surah, loc.ayah, Math.max(0, displayIndex(loc.surah, loc.ayah, loc.word)), on);
   paintMistakes();
@@ -726,6 +728,23 @@ function nextHidden(): WordPos | null {
   return found;
 }
 
+/** Première faute encore ouverte (suspected/confirmed) dans le passage, ou null.
+ *  Tant qu'elle est là, on ne dévoile rien après : le récitateur doit la corriger. */
+function openMistakeBarrier(): WordPos | null {
+  const r = memorizeRange, end = pageEndPos();
+  if (!r || !end) return null;
+  const start: WordPos = { surah: r.surah, ayah: r.fromAyah, word: 1 };
+  let barrier: WordPos | null = null;
+  forEachPos(start, end, (p) => {
+    const m = mistakes.get(posKey(p));
+    if (m && (m.state === "suspected" || m.state === "confirmed")) {
+      barrier = p;
+      return false;
+    }
+  });
+  return barrier;
+}
+
 function highlightFor(surah: number, ayah: number): number | undefined {
   return lastWord && lastWord.surah === surah && lastWord.ayah === ayah ? lastWord.word : undefined;
 }
@@ -759,8 +778,33 @@ function onEngineWord(w: WordPos, span?: { start: WordPos; end: WordPos }) {
   lastEnginePos = { surah: w.surah, ayah: w.ayah, word: w.word };
   // Retour en arrière : recacher ce qui a été dévoilé après la nouvelle position.
   if (prev && cmpPos(w, prev) < 0) rewindTo(lastEnginePos);
-  if (span) forEachPos(span.start, span.end, (p) => { recitePos(p); });
-  else recitePos(lastEnginePos);
+  // Blocage : une faute encore ouverte arrête le dévoilement à sa position, pour
+  // ne pas révéler le mot suivant tant que le mot fautif n'est pas lu correctement.
+  const barrier = openMistakeBarrier();
+  if (span) {
+    forEachPos(span.start, span.end, (p) => {
+      if (barrier && cmpPos(p, barrier) >= 0) return false;
+      recitePos(p);
+    });
+  } else if (!barrier || cmpPos(lastEnginePos, barrier) < 0) {
+    recitePos(lastEnginePos);
+  }
+  revealNext = nextHidden();
+}
+
+/** Après une correction, rattrape le dévoilement jusqu'à la position du moteur
+ *  (mots déjà entendus et non fautifs), sans dépasser une faute encore ouverte. */
+function revealUpToEngine() {
+  if (memorizePage === null || !lastEnginePos) return;
+  const end = pageEndPos();
+  if (!end) return;
+  const from = nextHidden();
+  if (!from) return;
+  const barrier = openMistakeBarrier();
+  let limit = barrier && cmpPos(barrier, lastEnginePos) < 0 ? barrier : lastEnginePos;
+  if (cmpPos(limit, end) > 0) limit = end; // ne pas dépasser la fin de page
+  if (cmpPos(from, limit) > 0) return;
+  forEachPos(from, limit, (p) => { recitePos(p); });
   revealNext = nextHidden();
 }
 
