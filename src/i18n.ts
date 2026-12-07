@@ -148,6 +148,7 @@ const DICT: Record<string, Entry> = {
   "settings.no": { ar: "لا", fr: "Non" },
   "settings.wakeLock": { ar: "إبقاء الشاشة مضاءة أثناء التلاوة", fr: "Garder l’écran allumé pendant la récitation" },
   "settings.autoScroll": { ar: "تمرير تلقائي مع الكلمة", fr: "Défilement automatique" },
+  "settings.errorSound": { ar: "صوت تنبيه عند خطأ في القراءة", fr: "Son d’alerte en cas d’erreur" },
   "settings.tarawih": { ar: "وضع صلاة التراويح", fr: "Mode Salât Tarawih" },
   "settings.tarawihNote": {
     ar: "تُتجاهل سورة الفاتحة في كل ركعة، ويبقى التطبيق على الصفحة التي تقرأها.",

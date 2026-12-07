@@ -7,8 +7,8 @@ import { createMushaf, type Mushaf } from "./mushaf";
 import { displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
 import { applyLang, getLang, locale, num, onLangChange, t, toggleLang } from "./i18n";
 import {
-  getAutoScroll, getBookFolded, getBookStyle, getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTarawih, getTheme, getWakeLock,
-  initPrefs, setAutoScroll, setBookFolded, setBookStyle, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTarawih, setTheme, setWakeLock,
+  getAutoScroll, getBookFolded, getBookStyle, getErrorSound, getModelTier, getQuranSize, getSelfCorrections, getSensitivity, getTarawih, getTheme, getWakeLock,
+  initPrefs, setAutoScroll, setBookFolded, setBookStyle, setErrorSound, setModelTier, setQuranSize, setSelfCorrections, setSensitivity, setTarawih, setTheme, setWakeLock,
   type BookStyle, type ModelTier, type QuranSize, type Sensitivity, type Theme,
 } from "./prefs";
 
@@ -40,7 +40,7 @@ const settingsDialog = $("settings") as unknown as HTMLDialogElement;
 const settingsClose = $("settings-close"), settingsLang = $("settings-lang"), settingsLangValue = $("settings-lang-value");
 const themeSeg = $("theme-seg"), sizeSeg = $("size-seg");
 const tierSeg = $("tier-seg"), sensSeg = $("sens-seg"), selfSeg = $("self-seg");
-const wakeSeg = $("wake-seg"), scrollSeg = $("scroll-seg"), tarawihSeg = $("tarawih-seg"), bookStyleSeg = $("book-style-seg"), settingsIntro = $("settings-intro");
+const wakeSeg = $("wake-seg"), scrollSeg = $("scroll-seg"), errorSoundSeg = $("error-sound-seg"), tarawihSeg = $("tarawih-seg"), bookStyleSeg = $("book-style-seg"), settingsIntro = $("settings-intro");
 const installSetting = $("install-setting"), installBtn = $("install-btn"), installLabel = $("install-btn-label"), installNote = $("install-note");
 
 // Introduction (première visite)
@@ -187,6 +187,38 @@ const recited = new Set<string>();
 /** Mots dévoilés à la main en mémorisation (clé `surah:ayah:mot`). */
 const manual = new Set<string>();
 
+// ---------- Son d'erreur ----------
+let audioCtx: AudioContext | null = null;
+/** Prépare le contexte audio (à appeler dans un geste utilisateur, ex. le bouton Écouter). */
+function ensureAudio() {
+  try {
+    audioCtx ??= new AudioContext();
+    if (audioCtx.state === "suspended") void audioCtx.resume();
+  } catch { audioCtx = null; }
+}
+/** Petit bip d'erreur : deux tons descendants, brefs et discrets. */
+function playErrorSound() {
+  if (!getErrorSound()) return;
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + 0.01;
+    const steps: [number, number, number][] = [[220, 0, 0.09], [185, 0.1, 0.14]];
+    for (const [freq, start, dur] of steps) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t + start);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + start + dur);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(t + start);
+      osc.stop(t + start + dur + 0.03);
+    }
+  } catch { /* audio indisponible */ }
+}
+
 /** Applique les erreurs connues sur le verset affiché (mot par mot). */
 function paintMistakes() {
   const v = verseView;
@@ -243,6 +275,8 @@ function markMistake(e: any) {
   const key = `${loc.surah}:${loc.ayah}:${loc.word}`;
   const on = e.state === "suspected" || e.state === "confirmed";
   if (on) {
+    // Un mot confirmé fautif : petit signal sonore, sans interrompre la lecture.
+    if (e.state === "confirmed") playErrorSound();
     mistakes.set(key, { surah: loc.surah, ayah: loc.ayah, word: loc.word, cls: e.errorClass, state: e.state });
     // Un mot fautif ne compte pas comme récité : il reste marqué, mais pas acquis.
     recited.delete(key);
@@ -1156,11 +1190,13 @@ function onEvent(e: any) {
 let tilawa: Awaited<ReturnType<typeof createTilawa>> | null = null;
 
 /** Politique de séance selon la sensibilité choisie. */
-function sessionPolicy(): any {
+function sessionPolicy(mode: "free" | "memorization" = "free"): any {
   const s = getSensitivity();
   const ms = s === "prudent" ? 4000 : s === "reactif" ? 1500 : 2500;
   return {
-    confirm: { after: "delay", ms },
+    // En mémorisation, un mot fautif n'est confirmé qu'au début du mot suivant :
+    // le récitateur a le temps de se corriger, sans fausse alerte ni son d'erreur prématuré.
+    confirm: mode === "memorization" ? { after: "next-word" } : { after: "delay", ms },
     minConfidence: s === "prudent" ? 0.7 : s === "reactif" ? 0.5 : 0.6,
     countSelfCorrections: getSelfCorrections(),
   };
@@ -1326,13 +1362,15 @@ fab.addEventListener("click", async () => {
     } else {
       // À appeler de façon synchrone dans le clic (obligatoire sur iOS)
       const prepared = prepareMicrophone();
+      // Prépare le contexte audio pendant le geste, pour le son d'erreur plus tard.
+      ensureAudio();
       // Le modèle peut mettre quelques secondes à se préparer : on l'annonce clairement.
       setFabBusy(true);
       fabLabel.textContent = t("fab.preparing");
       const engine = await getTilawa();
       session = memorizeRange
-        ? engine.startMemorization(memorizeRange, sessionPolicy())
-        : engine.startFreeRecitation(sessionPolicy());
+        ? engine.startMemorization(memorizeRange, sessionPolicy("memorization"))
+        : engine.startFreeRecitation(sessionPolicy("free"));
       session.subscribe(onEvent);
       current = "";
       sessionHadLock = false;
@@ -1457,6 +1495,7 @@ function syncSettingsUi() {
   setSwitch(selfSeg, getSelfCorrections());
   setSwitch(wakeSeg, getWakeLock());
   setSwitch(scrollSeg, getAutoScroll());
+  setSwitch(errorSoundSeg, getErrorSound());
   setSwitch(tarawihSeg, getTarawih());
   setPressed(bookStyleSeg, "data-book-style", getBookStyle());
   settingsLangValue.textContent = getLang() === "ar" ? "Français" : "العربية";
@@ -1506,6 +1545,7 @@ settingsDialog.addEventListener("click", (e) => {
       else releaseWakeLock();
       break;
     case "scroll": setAutoScroll(on); break;
+    case "error-sound": setErrorSound(on); break;
     case "tarawih":
       setTarawih(on);
       if (!on) fatihaActive = false;

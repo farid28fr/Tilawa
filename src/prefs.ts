@@ -19,6 +19,7 @@ const SENS_KEY = "tilawa:sensitivity";
 const SELF_KEY = "tilawa:self-corrections";
 const WAKE_KEY = "tilawa:wake-lock";
 const SCROLL_KEY = "tilawa:auto-scroll";
+const ERR_SOUND_KEY = "tilawa:error-sound";
 const TARAWIH_KEY = "tilawa:tarawih";
 const BOOK_STYLE_KEY = "tilawa:book-style";
 const BOOK_FOLDED_KEY = "tilawa:book-folded";
@@ -122,6 +123,15 @@ export function getAutoScroll(): boolean {
 
 export function setAutoScroll(on: boolean) {
   try { localStorage.setItem(SCROLL_KEY, on ? "on" : "off"); } catch { /* quota */ }
+}
+
+/** Son d'erreur quand un mot est mal lu. Activé par défaut. */
+export function getErrorSound(): boolean {
+  try { return localStorage.getItem(ERR_SOUND_KEY) !== "off"; } catch { return true; }
+}
+
+export function setErrorSound(on: boolean) {
+  try { localStorage.setItem(ERR_SOUND_KEY, on ? "on" : "off"); } catch { /* quota */ }
 }
 
 /** Mode Salât Tarawih : ignorer Al-Fâtiha récitée à chaque rak'ah. Désactivé par défaut. */
