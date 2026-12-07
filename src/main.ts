@@ -868,8 +868,8 @@ function syncMemorizeUi() {
   });
 }
 
-async function toggleMemorize() {
-  if (listening || memorizeBusy) return;
+/** Active ou désactive le mode mémorisation (état interne + UI). */
+function flipMemorize(book: Mushaf) {
   if (memorizePage !== null) {
     memorizePage = null;
     memorizeRange = null;
@@ -881,23 +881,66 @@ async function toggleMemorize() {
     toast(t("memorize.off"));
     return;
   }
+  const page = book.currentPage();
+  const range = rangeForPage(book, page);
+  memorizePage = page;
+  memorizeRange = range;
+  recited.clear();
+  manual.clear();
+  lastEnginePos = null;
+  revealNext = { surah: range.surah, ayah: range.fromAyah, word: 1 };
+  syncMemorizeUi();
+  toast(t("memorize.hidden"));
+  void book.lock(book.index(range.surah, range.fromAyah));
+}
+
+async function toggleMemorize() {
+  if (memorizeBusy) return;
+  const wasListening = listening;
   memorizeBusy = true;
+  bookMemorize.toggleAttribute("disabled", true);
   try {
+    // Micro préparé dans le geste (obligatoire sur iOS) avant tout await.
+    const prepared = wasListening ? prepareMicrophone() : null;
+    if (wasListening) {
+      setFabBusy(true);
+      fabLabel.textContent = t("fab.preparing");
+      fab.setAttribute("disabled", "true");
+    }
     const book = await ensureMushaf();
     if (!book) return;
-    const page = book.currentPage();
-    const range = rangeForPage(book, page);
-    memorizePage = page;
-    memorizeRange = range;
-    recited.clear();
-    manual.clear();
-    lastEnginePos = null;
-    revealNext = { surah: range.surah, ayah: range.fromAyah, word: 1 };
-    syncMemorizeUi();
-    toast(t("memorize.hidden"));
-    void book.lock(book.index(range.surah, range.fromAyah));
+    if (wasListening) {
+      // Bascule en plein écoute : on redémarre la séance avec le nouveau mode.
+      await mic?.stop();
+      session = null;
+      mic = null;
+      flipMemorize(book);
+      await startSession(prepared);
+    } else {
+      flipMemorize(book);
+    }
+  } catch (err) {
+    console.error(err);
+    // Échec du redémarrage : on arrête proprement l'écoute.
+    if (listening) {
+      setUi(false);
+      await mic?.stop().catch(() => {});
+      session = null;
+      mic = null;
+      current = "";
+      setReciteStatus(null);
+      mushroom?.reading(false);
+      mushroom?.survey();
+      mistakes.clear();
+      paintMistakes();
+      setReciteProgress(0);
+    }
+    toast(t("err.load"));
   } finally {
     memorizeBusy = false;
+    bookMemorize.toggleAttribute("disabled", false);
+    setFabBusy(false);
+    fab.removeAttribute("disabled");
   }
 }
 
@@ -1311,6 +1354,44 @@ async function getTilawa() {
   return tilawa;
 }
 
+/** Démarre (ou redémarre) une séance : libre ou mémorisation selon `memorizeRange`. */
+async function startSession(prepared: any) {
+  const engine = await getTilawa();
+  session = memorizeRange
+    ? engine.startMemorization(memorizeRange, sessionPolicy("memorization"))
+    : engine.startFreeRecitation(sessionPolicy("free"));
+  session.subscribe(onEvent);
+  current = "";
+  sessionHadLock = false;
+  fatihaActive = false;
+  mistakes.clear();
+  paintMistakes();
+  setReciteProgress(0);
+  recited.clear();
+  manual.clear();
+  lastEnginePos = null;
+  const book = await ensureMushaf();
+  // Nouvelle séance : on repart d'une page vierge (aucun mot allumé, aucune marque).
+  book?.survey();
+  if (memorizeRange) {
+    if (book) void book.lock(book.index(memorizeRange.surah, memorizeRange.fromAyah));
+    revealNext = { surah: memorizeRange.surah, ayah: memorizeRange.fromAyah, word: 1 };
+    verseText.classList.add("veiled");
+    book?.veil(true);
+  } else {
+    revealNext = null;
+    verseText.classList.remove("veiled");
+    book?.veil(false);
+  }
+  mushroom?.reading(true);
+  mic = await engine.listen(session, {
+    prepared,
+    onLevel: (db: number) => { if (listening) setMicLevel(db); },
+  } as any);
+  setReciteStatus("state.acquiring");
+  setUi(true);
+}
+
 let session: any = null;
 let mic: { stop(): Promise<unknown> } | null = null;
 let listening = false;
@@ -1335,7 +1416,6 @@ function setUi(on: boolean) {
     autoTurnedFrom = null;
     fatihaActive = false;
   }
-  bookMemorize.toggleAttribute("disabled", on);
   syncRevealUi();
 }
 
@@ -1442,38 +1522,7 @@ fab.addEventListener("click", async () => {
       // Le modèle peut mettre quelques secondes à se préparer : on l'annonce clairement.
       setFabBusy(true);
       fabLabel.textContent = t("fab.preparing");
-      const engine = await getTilawa();
-      session = memorizeRange
-        ? engine.startMemorization(memorizeRange, sessionPolicy("memorization"))
-        : engine.startFreeRecitation(sessionPolicy("free"));
-      session.subscribe(onEvent);
-      current = "";
-      sessionHadLock = false;
-      fatihaActive = false;
-      mistakes.clear();
-      paintMistakes();
-      setReciteProgress(0);
-      if (memorizeRange) {
-        const book = await ensureMushaf();
-        // Nouvelle séance : on repart d'une page vierge (aucun mot allumé, aucune marque).
-        book?.survey();
-        if (book) void book.lock(book.index(memorizeRange.surah, memorizeRange.fromAyah));
-        // Le dévoilement repart du début du passage.
-        recited.clear();
-        manual.clear();
-        lastEnginePos = null;
-        revealNext = { surah: memorizeRange.surah, ayah: memorizeRange.fromAyah, word: 1 };
-        // Récitation à l'aveugle : le texte se dévoile mot à mot.
-        verseText.classList.add("veiled");
-        book?.veil(true);
-      }
-      mushroom?.reading(true);
-      mic = await engine.listen(session, {
-        prepared,
-        onLevel: (db: number) => { if (listening) setMicLevel(db); },
-      } as any);
-      setReciteStatus("state.acquiring");
-      setUi(true);
+      await startSession(prepared);
     }
   } catch (err: any) {
     console.error(err);
