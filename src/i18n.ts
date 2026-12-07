@@ -105,6 +105,7 @@ const DICT: Record<string, Entry> = {
   "memorize.off": { ar: "تم إيقاف وضع الحفظ", fr: "Mode mémorisation désactivé" },
   "memorize.hidden": { ar: "سيُخفى النص أثناء التلاوة، ويظهر كلمةً كلمة.", fr: "Le texte sera masqué pendant la récitation, et se dévoilera mot à mot." },
   "memorize.reveal": { ar: "أظهر الكلمة التالية", fr: "Révéler le mot suivant" },
+  "memorize.revealVerse": { ar: "أظهر الآية كاملة", fr: "Révéler tout le verset" },
   "memorize.revealEnd": { ar: "انتهى المقطع", fr: "Fin du passage" },
 
   "err.denied": { ar: "تم رفض الميكروفون: اسمح به من إعدادات المتصفح.", fr: "Micro refusé : autorise-le dans les réglages du navigateur." },

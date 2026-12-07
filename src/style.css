@@ -296,8 +296,32 @@ body.book-folded .mushaf-stage { height: clamp(240px, calc(100svh - 180px), 900p
   .memorize-label { display: none; }
   .memorize-btn { width: 30px; padding-inline: 0; justify-content: center; }
 }
-.reveal-btn { color: var(--primary); }
-.reveal-btn[hidden], .reveal-word[hidden] { display: none; }
+/* Boutons d'aide de mémorisation : flèches de dévoilement, affichées avec un
+   petit « pop » quand le mode mémorisation s'active. */
+.reveal-btn { color: var(--primary); display: none; }
+.reveal-btn svg {
+  width: 20px; height: 20px; fill: none; stroke: currentColor;
+  stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+}
+.reveal-btn.show {
+  display: grid; animation: reveal-pop .22s cubic-bezier(.2, .8, .3, 1.15);
+}
+.reveal-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.reveal-word { display: none; align-items: center; gap: 8px; margin: 4px auto 0; }
+.reveal-word svg {
+  width: 18px; height: 18px; fill: none; stroke: currentColor;
+  stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+}
+.reveal-word.show {
+  display: inline-flex; animation: reveal-pop .22s cubic-bezier(.2, .8, .3, 1.15);
+}
+@keyframes reveal-pop {
+  from { opacity: 0; transform: scale(.55) translateY(3px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+/* En arabe (RTL), la flèche « suivant » pointe vers la gauche (sens de lecture). */
+html[dir="rtl"] .reveal-btn svg,
+html[dir="rtl"] .reveal-word svg { transform: scaleX(-1); }
 
 /* Jauge de niveau du micro, au-dessus du bouton d'écoute. */
 .mic-meter {

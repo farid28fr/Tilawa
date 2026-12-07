@@ -67,7 +67,16 @@
         <div id="recite-range" class="recite-range" hidden></div>
         <div id="recite-progress" class="recite-progress" hidden><div id="recite-progress-fill"></div></div>
         <p id="memorize-note" class="hint" data-i18n="memorize.hidden" hidden>سيُخفى النص أثناء التلاوة، ويظهر كلمةً كلمة.</p>
-        <button id="reveal-word" class="text-btn reveal-word" type="button" data-i18n="memorize.reveal" hidden>أظهر الكلمة التالية</button>
+        <div class="reveal-actions" id="reveal-actions">
+          <button id="reveal-word" class="text-btn reveal-word" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+            <span data-i18n="memorize.reveal">أظهر الكلمة التالية</span>
+          </button>
+          <button id="reveal-verse" class="text-btn reveal-word" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6 M13 6l6 6-6 6"/></svg>
+            <span data-i18n="memorize.revealVerse">أظهر الآية كاملة</span>
+          </button>
+        </div>
         <div id="recite-place" class="recite-place" hidden></div>
       </article>
     </section>
@@ -91,17 +100,17 @@
           <button id="book-bookmark" class="icon-btn bookmark" type="button" data-i18n-aria="book.bookmark" aria-label="علامة الصفحة">☆</button>
           <button id="book-memorize" class="memorize-btn" type="button" data-i18n-aria="memorize.toggle" data-i18n-title="memorize.toggle" aria-label="وضع الحفظ" title="وضع الحفظ" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15.5 13a3.5 3.5 0 0 0 -3.5 3.5v1a3.5 3.5 0 0 0 7 0v-1.8"/>
-              <path d="M8.5 13a3.5 3.5 0 0 1 3.5 3.5v1a3.5 3.5 0 0 1 -7 0v-1.8"/>
-              <path d="M17.5 16a3.5 3.5 0 0 0 0 -7h-.5"/>
-              <path d="M19 9.3v-2.8a3.5 3.5 0 0 0 -7 0"/>
-              <path d="M6.5 16a3.5 3.5 0 0 1 0 -7h.5"/>
-              <path d="M5 9.3v-2.8a3.5 3.5 0 0 1 7 0v10"/>
+              <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/>
+              <circle cx="12" cy="12" r="3"/>
+              <line x1="4" y1="4" x2="20" y2="20"/>
             </svg>
             <span class="memorize-label" data-i18n="memorize.short">حفظ</span>
           </button>
-          <button id="book-reveal" class="icon-btn reveal-btn" type="button" data-i18n-aria="memorize.reveal" aria-label="أظهر الكلمة التالية" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5C21.27 7.61 17 4.5 12 4.5zm0 12a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+          <button id="book-reveal" class="icon-btn reveal-btn" type="button" data-i18n-aria="memorize.reveal" data-i18n-title="memorize.reveal" aria-label="أظهر الكلمة التالية" title="أظهر الكلمة التالية">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button id="book-reveal-verse" class="icon-btn reveal-btn reveal-verse-btn" type="button" data-i18n-aria="memorize.revealVerse" data-i18n-title="memorize.revealVerse" aria-label="أظهر الآية كاملة" title="أظهر الآية كاملة">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6 M13 6l6 6-6 6"/></svg>
           </button>
         </div>
       </div>

@@ -32,7 +32,7 @@ const bookSurah = $("book-surah") as unknown as HTMLSelectElement;
 const bookAyah = $("book-ayah") as unknown as HTMLSelectElement;
 const bookPrev = $("book-prev"), bookNext = $("book-next");
 const bookPage = $("book-page"), bookBookmark = $("book-bookmark"), bookMemorize = $("book-memorize");
-const bookReveal = $("book-reveal"), revealWordBtn = $("reveal-word"), chromeToggle = $("chrome-toggle");
+const bookReveal = $("book-reveal"), bookRevealVerse = $("book-reveal-verse"), revealWordBtn = $("reveal-word"), revealVerseBtn = $("reveal-verse"), chromeToggle = $("chrome-toggle");
 const navToggle = $("nav-toggle");
 
 // Réglages
@@ -835,11 +835,13 @@ function setMemorizePage(page: number) {
   syncMemorizeUi();
 }
 
-/** Les boutons d'aide n'apparaissent que pendant une récitation en mémorisation. */
+/** Les boutons d'aide apparaissent dès que le mode mémorisation est actif. */
 function syncRevealUi() {
-  const on = memorizePage !== null && listening;
-  bookReveal.hidden = !on;
-  revealWordBtn.hidden = !on;
+  const on = memorizePage !== null;
+  bookReveal.classList.toggle("show", on);
+  bookRevealVerse.classList.toggle("show", on);
+  revealWordBtn.classList.toggle("show", on);
+  revealVerseBtn.classList.toggle("show", on);
 }
 
 function setReciteProgress(fraction: number) {
@@ -925,8 +927,34 @@ function revealNextWord() {
   revealNext = nextHidden();
 }
 
+/** Dévoile tout le verset en cours (celui du prochain mot masqué). */
+function revealWholeVerse() {
+  const book = mushroom;
+  if (memorizePage === null || !book) return;
+  if (!revealNext) {
+    toast(t("memorize.revealEnd"));
+    return;
+  }
+  const surah = revealNext.surah, ayah = revealNext.ayah;
+  const words = verseWords(surah, ayah);
+  if (!words.length) {
+    if (!ref) void refReady.then(() => { if (ref) revealWholeVerse(); });
+    return;
+  }
+  // Chaque mot du verset est dévoilé « à la main » (marqué manuel, pas récité).
+  for (let w = 1; w <= words.length; w++) {
+    manual.add(posKey({ surah, ayah, word: w }));
+    book.reveal(surah, ayah, displayIndex(surah, ayah, w));
+  }
+  if (!shown || shown.surah !== surah || shown.ayah !== ayah) showVerse(surah, ayah, false);
+  else renderVerse(surah, ayah, highlightFor(surah, ayah));
+  revealNext = nextHidden();
+}
+
 bookReveal.addEventListener("click", revealNextWord);
+bookRevealVerse.addEventListener("click", revealWholeVerse);
 revealWordBtn.addEventListener("click", revealNextWord);
+revealVerseBtn.addEventListener("click", revealWholeVerse);
 
 function updateMemorizeProgress(w: { surah: number; ayah: number }) {
   const r = memorizeRange, book = mushroom;
