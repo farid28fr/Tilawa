@@ -24,7 +24,6 @@ const historyEl = $("history"), historyEmpty = $("history-empty"), clearBtn = $(
 const favoritesEl = $("favorites"), favoritesEmpty = $("favorites-empty"), clearFavoritesBtn = $("clear-favorites");
 const langToggle = $("lang-toggle"), settingsBtn = $("settings-btn");
 const snackbar = $("snackbar");
-const micMeter = $("mic-meter"), micLevel = $("mic-level");
 const memorizeNote = $("memorize-note");
 
 // Barre du livre
@@ -1423,7 +1422,6 @@ function setUi(on: boolean) {
   fabLabel.textContent = on ? t("fab.stop") : t("fab.listen");
   fabIcon.setAttribute("d", on ? ICON_STOP : ICON_MIC);
   setStatus(on ? "status.listening" : "status.ready", { live: on });
-  micMeter.hidden = !on;
   if (on) {
     void acquireWakeLock();
     // L'écoute commence : on replie l'en-tête, la barre du livre et le menu du bas.
@@ -1433,7 +1431,7 @@ function setUi(on: boolean) {
   }
   if (!on) {
     releaseWakeLock();
-    setMicLevel(-100);
+    resetMicLevel();
     // Fin de séance : on remontre le texte et on rétablit le choix enregistré.
     mushroom?.veil(false);
     verseText.classList.remove("veiled");
@@ -1449,10 +1447,19 @@ function setUi(on: boolean) {
   syncRevealUi();
 }
 
-/** dBFS → largeur de jauge (0..1). En dessous de −60 dB, on considère le silence. */
+/** Niveau lissé (0..1) qui pilote le halo et l'égaliseur du bouton d'écoute. */
+let micSmooth = 0;
+/** dBFS → niveau (0..1) du bouton d'écoute. En dessous de −60 dB, c'est le silence. */
 function setMicLevel(db: number) {
   const v = Math.max(0, Math.min(1, (db + 60) / 55));
-  micLevel.style.width = `${(v * 100).toFixed(0)}%`;
+  // Lissage : la voix fait varier le niveau brutalement, on garde un mouvement fluide.
+  micSmooth = micSmooth * 0.5 + v * 0.5;
+  if (v === 0 && micSmooth < 0.02) micSmooth = 0;
+  fab.style.setProperty("--lvl", micSmooth.toFixed(3));
+}
+function resetMicLevel() {
+  micSmooth = 0;
+  fab.style.setProperty("--lvl", "0");
 }
 
 /** Le bouton reste actif mais montre qu'il travaille : libellé « Préparation… » et icône qui tourne.

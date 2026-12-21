@@ -169,6 +169,41 @@ html[dir="rtl"] .progress-bar { animation-name: slide-rtl; }
 .fab.recording { background: #B3261E; color: #fff; }
 .fab.recording svg { animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.2); } }
+/* Retour du micro : plus de ligne posée sur le texte du livre. Le bouton
+   d'écoute porte lui-même l'indication — un halo qui s'élargit avec le niveau
+   de la voix et un petit égaliseur vivant entre l'icône et le libellé.
+   --lvl (0..1) est mis à jour par setMicLevel() ; aucune surface de texte
+   n'est recouverte en plus du bouton. */
+.fab::before, .fab::after {
+  content: ""; position: absolute; pointer-events: none;
+  border: 2px solid #fff; opacity: 0;
+  transition: opacity .18s ease, transform .14s ease-out;
+}
+.fab::after { inset: -5px; border-radius: calc(var(--r-l) + 5px); transform: scale(.96); }
+.fab::before { inset: -12px; border-width: 1.5px; border-radius: calc(var(--r-l) + 12px); transform: scale(.95); }
+.fab.recording::after {
+  opacity: calc(.10 + var(--lvl, 0) * .62);
+  transform: scale(calc(1 + var(--lvl, 0) * .045));
+  box-shadow: 0 0 calc(6px + var(--lvl, 0) * 24px) rgba(179, 38, 30, .5);
+}
+.fab.recording::before {
+  opacity: calc(var(--lvl, 0) * .32);
+  transform: scale(calc(.95 + var(--lvl, 0) * .07));
+}
+.fab-eq { display: none; align-items: flex-end; gap: 2.5px; height: 16px; flex: none; }
+.fab.recording .fab-eq { display: inline-flex; }
+.fab-eq i {
+  display: block; width: 3px; min-height: 3px; border-radius: 2px; background: currentColor;
+  height: calc(3px + var(--lvl, 0) * var(--amp, 1) * 13px);
+  transform-origin: 50% 100%;
+  transition: height .08s linear;
+  animation: eq-wobble .72s ease-in-out infinite;
+}
+.fab-eq i:nth-child(1) { --amp: .7; animation-delay: -.6s; }
+.fab-eq i:nth-child(2) { --amp: 1; animation-delay: -.25s; }
+.fab-eq i:nth-child(3) { --amp: .85; animation-delay: -.45s; }
+.fab-eq i:nth-child(4) { --amp: .6; animation-delay: -.05s; }
+@keyframes eq-wobble { 0%, 100% { transform: scaleY(.68); } 50% { transform: scaleY(1); } }
 /* Téléphone en paysage : le bouton flotte sur le bas du livre, où la place
    manque. On le rend plus compact pour qu'il masque le moins de texte possible. */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -322,19 +357,6 @@ body.book-folded .mushaf-stage { height: clamp(240px, calc(100svh - 180px), 900p
 /* En arabe (RTL), la flèche « suivant » pointe vers la gauche (sens de lecture). */
 html[dir="rtl"] .reveal-btn svg,
 html[dir="rtl"] .reveal-word svg { transform: scaleX(-1); }
-
-/* Jauge de niveau du micro, au-dessus du bouton d'écoute. */
-.mic-meter {
-  position: fixed; inset-inline: 16px; max-width: 528px; margin-inline: auto;
-  bottom: calc(var(--bar-h) + 82px + env(safe-area-inset-bottom, 0px));
-  height: 6px; border-radius: 3px; overflow: hidden;
-  background: color-mix(in srgb, var(--primary) 20%, transparent);
-}
-.mic-meter[hidden] { display: none; }
-#mic-level {
-  height: 100%; width: 0; border-radius: 3px; background: var(--primary);
-  transition: width .09s linear;
-}
 
 /* Réglages : feuille du bas sur téléphone, boîte centrée sur grand écran. */
 .sheet {
