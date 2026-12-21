@@ -1,4 +1,4 @@
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
@@ -57,7 +57,10 @@ function offlineShell(): Plugin {
         base + "models/zipformer_quran.json",
       ];
       const precache = [...new Set([...files, ...extra])];
-      const version = "tilawa-" + createHash("sha256").update(precache.join("|")).digest("hex").slice(0, 8);
+      // Le contenu du manifeste entre dans la version : sinon un changement
+      // d'orientation (ou d'icône) ne serait jamais repris par le cache du SW.
+      const manifest = readFileSync(join(process.cwd(), "public", "manifest.webmanifest"), "utf8");
+      const version = "tilawa-" + createHash("sha256").update(precache.join("|") + manifest).digest("hex").slice(0, 8);
       const source = `/* Généré par vite.config.ts — ne pas éditer à la main. */
 const VERSION = ${JSON.stringify(version)};
 const PRECACHE = ${JSON.stringify(precache, null, 2)};
