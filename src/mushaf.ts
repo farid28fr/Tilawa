@@ -561,8 +561,9 @@ export async function createMushaf(stage: HTMLElement, initialStyle: BookStyle =
     W = r.width; H = r.height; // the stage's box: the book sits in it
     if (!W || !H) return;
     // Deux pages seulement si la scène est assez large ET assez haute : en portrait
-    // ou sur un téléphone en paysage, une seule page (plus grande) se lit mieux.
-    wide = W >= 620 && H >= 340 && W > H * 1.15;
+    // ou sur un téléphone en paysage (même plein écran, sans la barre du navigateur),
+    // une seule page (plus grande, zoomée sur le texte) se lit mieux.
+    wide = W >= 620 && H >= 450 && W > H * 1.15;
     // Sur grand écran, la scène descend jusqu'au bas de la fenêtre : on réduit la marge
     // verticale (--book-vpad) pour que le livre profite de la place, sans coller aux bords.
     const vpad = parseFloat(getComputedStyle(root).getPropertyValue("--book-vpad")) || 90;
