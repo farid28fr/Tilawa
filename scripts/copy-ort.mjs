@@ -1,6 +1,6 @@
 // Copie les fichiers wasm d'onnxruntime-web dans public/ort.
 // @tilawa/core charge ces fichiers au runtime ; par défaut il pointe vers
-// https://tilawa.dev/v2/runtime/ort/<version>/ qui n'héberge pas toujours la
+// https://tilawa.dev/v3/runtime/ort/<version>/ qui n'héberge pas toujours la
 // version installée (d'où un 404). On les sert donc depuis l'app.
 import { copyFile, mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";

@@ -1,7 +1,7 @@
 import "@fontsource/amiri-quran/400.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
-import { createTilawa, prepareMicrophone } from "@tilawa/core/web";
+import { cacheStorage, createTilawa, prepareMicrophone } from "@tilawa/core/web";
 import { surahName } from "./surahs";
 import { createMushaf, type Mushaf } from "./mushaf";
 import { displayIndex, indexQuran, type QuranText, type QuranVerse } from "./lib/quran-words";
@@ -1325,13 +1325,29 @@ function sessionPolicy(mode: "free" | "memorization" = "free"): any {
   };
 }
 
+/** Supprime les modèles des anciennes versions (v1/v2) restés dans le cache :
+ *  ils ne servent plus et comptaient dans le budget de stockage du moteur. */
+async function purgeLegacyModels() {
+  try {
+    const storage = cacheStorage("tilawa-models");
+    for (const key of await storage.keys()) {
+      if (/^(tilawa-v2-|spliced-clean)/.test(key)) await storage.delete(key);
+    }
+  } catch { /* stockage indisponible : le moteur gérera */ }
+}
+
 async function getTilawa() {
   if (tilawa) return tilawa;
   loader.hidden = false;
   setStatus("status.loading");
   try {
+    await purgeLegacyModels();
     tilawa = await createTilawa({
       tier: getModelTier(),
+      // Application privée et hors-ligne : aucune télémétrie, et pas de vérificateur de
+      // prononciation (2,3 Mo de téléchargement en plus) qui n'est pas utilisé ici.
+      telemetry: false,
+      wordVerifier: false,
       // Les .wasm/.mjs d'onnxruntime sont servis par l'app (copiés par scripts/copy-ort.mjs),
       // sinon le CDN par défaut renvoie un 404 pour la version installée.
       wasmPaths: `${import.meta.env.BASE_URL}ort/`,
